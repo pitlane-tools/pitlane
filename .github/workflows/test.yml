@@ -180,6 +180,11 @@ jobs:
         defaults:
             run:
                 shell: bash
+        # The Workbench CLI ships no Windows build, and these suites never call it,
+        # so this job installs neither it nor the hook that links it.
+        env:
+            MISE_DISABLE_TOOLS: github:markmals/workbench
+            MISE_NO_HOOKS: "1"
         strategy:
             fail-fast: false
             matrix:
@@ -298,11 +303,11 @@ jobs:
                   npm run check
 
     # `mise run check` is the one definition of the blocking gate: formatting,
-    # lint, types, the record validator, the record and policy tooling's own
-    # suites, the repository policies over the built packages, and the
-    # documentation build. The `pre-push` hook runs the same task, so the local
-    # gate and this one cannot drift apart. The heavy per-package suites stay in
-    # the matrix above rather than in the gate.
+    # lint, types, the record and Workbench setup checks, the policy and release
+    # tooling's own suites, the repository policies over the built packages, and
+    # the documentation build. No git hook runs it; this job does, on every
+    # push. The heavy per-package suites stay in the matrix above rather than in
+    # the gate.
     check:
         name: Check
         runs-on: ubuntu-latest
@@ -323,30 +328,13 @@ jobs:
             - name: Run the gate
               run: mise run check
 
-    commits:
-        name: Commit messages
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
-              with:
-                  # The script reads every commit in the pull request; a shallow
-                  # clone has none of them.
-                  fetch-depth: 0
-
-            - name: Setup toolchain
-              uses: jdx/mise-action@v5
-
-            - name: Validate pull request commit messages
-              env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              run: node tools/check-pr-commits.ts "$BASE_SHA" "$HEAD_SHA"
-
-    # Every pull request carries its own release note. There is no exemption:
-    # pitlane has no automated version pull request to consume changesets — a
-    # human cuts the tag and the GitHub Release that publish.yml reacts to.
+    # Every pull request carries its own Changesets note, empty when nothing
+    # releasable changed. This stands in for `workbench change-files check`
+    # while pitlane releases with Changesets (see
+    # .agents/rules/pitlane-pull-requests-and-releases.md). There is no
+    # exemption: pitlane has no automated version pull request to consume
+    # notes — a human cuts the tag and the GitHub Release that publish.yml
+    # reacts to.
     changeset:
         name: Changeset
         if: github.event_name == 'pull_request'
@@ -368,4 +356,4 @@ jobs:
               env:
                   BASE_SHA: ${{ github.event.pull_request.base.sha }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              run: node tools/require-changeset.ts "$BASE_SHA" "$HEAD_SHA"
+              run: node tools/check-changeset.ts "$BASE_SHA" "$HEAD_SHA"

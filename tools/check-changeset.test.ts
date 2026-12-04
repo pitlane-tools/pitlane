@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { changesetFiles } from "./require-changeset.ts";
+import { changesetFiles } from "./check-changeset.ts";
 
 test("changesetFiles keeps changesets and drops everything else", () => {
     assert.deepEqual(

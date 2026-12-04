@@ -1,5 +1,7 @@
-// Every pull request adds a changeset. The release pull request consumes changesets
-// instead of adding one, so the workflow exempts it before calling this.
+// Every pull request adds a Changesets note, empty when nothing releasable changed. Pitlane runs
+// this in place of `workbench change-files check` while it releases with Changesets: that check
+// wants Knope change files, whose `# heading` summary Changesets would print into every changelog
+// entry, and it rejects the empty notes pitlane adds when a change releases nothing.
 
 import { execFileSync } from "node:child_process";
 
@@ -15,7 +17,7 @@ if (import.meta.main) {
     let [baseSha, headSha] = process.argv.slice(2);
 
     if (!baseSha || !headSha) {
-        console.error("usage: node tools/require-changeset.ts <base-sha> <head-sha>");
+        console.error("usage: node tools/check-changeset.ts <base-sha> <head-sha>");
         process.exit(2);
     }
 

@@ -99,12 +99,26 @@ depends = ["docs:build", "docs:test", "docs:api:test", "tools:test", "omp:test",
 run = ["hk check --all", "mise run validate"]
 
 [tasks.validate]
-description = "Check proposals, policies and decisions against the record rules"
-run = "node tools/validate.ts"
+description = "Check the project's records and its Workbench setup"
+# `workbench project validate` reports `.changeset/config.json` for as long as pitlane releases
+# with Changesets (see .agents/rules/pitlane-pull-requests-and-releases.md), so that one
+# violation is expected and any other fails the task.
+run = [
+    "workbench records validate --output text",
+    '''
+    workbench project validate 2>/dev/null | node -e '
+    const { violations } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    const unexpected = violations.filter(v => v.path !== ".changeset/config.json");
+    for (const v of unexpected) console.error(`${v.path}: ${v.message}`);
+    if (unexpected.length > 0) process.exit(1);
+    console.log("The Workbench setup is valid; .changeset/config.json stays while Changesets releases.");
+    '
+    ''',
+]
 
 [tasks.status]
-description = "Where the work stands: current phase, next action, who acts"
-run = "node tools/status.ts"
+description = "Where the work stands: current phase, next action, who acts, and Beads"
+run = "workbench workflow status --output text"
 
 [tasks."beads:sync"]
 description = "Sync this machine's Beads replica with the project's remote"
