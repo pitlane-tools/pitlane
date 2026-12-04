@@ -2,11 +2,11 @@
 id: policy.0002
 title: Write Errors That Say What to Change
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Write Errors That Say What to Change
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

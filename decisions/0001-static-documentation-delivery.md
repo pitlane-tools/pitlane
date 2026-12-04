@@ -3,7 +3,6 @@ id: decision.0001
 title: Static Documentation Delivery
 status: proposed
 established-by: proposal.0004
-supersedes: []
 ---
 
 # Static Documentation Delivery

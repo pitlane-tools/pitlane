@@ -2,11 +2,11 @@
 id: policy.0011
 title: Make Every Package Usable on Its Own
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Make Every Package Usable on Its Own
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

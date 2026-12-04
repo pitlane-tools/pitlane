@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "pitlane",
+  "project_id": "b91fa85e-2b1d-413e-b1f8-8163aff7dc37"
+}

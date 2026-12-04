@@ -75,7 +75,7 @@ The subject takes the scope of what changed, never `release:` — that scope is 
 
 Three places hold the intent afterward, and a release should leave all three readable: the merge or squash commit body, the PR page (which keeps every commit even after the branch is deleted), and the proposal that designed the work.
 
-When this work has a proposal, its `status: implemented` record belongs in the original feature pull request **before its merge**, after the human accepts the implementation. [`completing-a-feature`](../completing-a-feature/SKILL.md) owns that step. Confirm the merged revision carries the record; a release does not set the proposal status or justify a status-only follow-up PR. Keep the pending changeset and authorized release visible separately until publication is complete. Work the human declined a proposal for has no such file and gets no invented one: the pull request and merge commit are its record, and there is no status to set.
+When this work has a proposal, its `status: implemented` record belongs in the original feature pull request **before its merge**, after the human accepts the implementation. Workbench's `completing-a-feature` skill owns that step. Confirm the merged revision carries the record; a release does not set the proposal status or justify a status-only follow-up PR. Keep the pending changeset and authorized release visible separately until publication is complete. Work the human declined a proposal for has no such file and gets no invented one: the pull request and merge commit are its record, and there is no status to set.
 
 Work that predates the record has its design in `docs/internal/designs/` instead, in a different shape: a prose `Status:` line rather than frontmatter. `285287b` is the template for updating one of those.
 
@@ -100,7 +100,7 @@ One thing preparation will not repair: a hand-written `## Unreleased` section so
 mise run changeset:version   # rewrites the manifests, writes the changelog sections, consumes the notes, refreshes the lockfile
 ```
 
-The task neither commits, tags, nor publishes. Commit its generated changelogs, consumed notes, manifests, and lockfile together under `release:`, then land the preparation on `main` under [`.agents/rules/commit-discipline.md`](../../rules/commit-discipline.md). Do not use `changeset publish` or `changeset git-tag`; the existing GitHub Release publisher remains in place.
+The task neither commits, tags, nor publishes. Commit its generated changelogs, consumed notes, manifests, and lockfile together under `release:`, then land the preparation on `main` under [`.agents/rules/pitlane-pull-requests-and-releases.md`](../../rules/pitlane-pull-requests-and-releases.md). Do not use `changeset publish` or `changeset git-tag`; the existing GitHub Release publisher remains in place.
 
 With that commit on `main` and explicit human authorization to publish, cut the tag:
 

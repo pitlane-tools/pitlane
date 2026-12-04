@@ -10,6 +10,9 @@ packages/*/dist
 demos/*/dist
 .superpowers/
 
+# The Workbench package link: machine-local, recreated by `mise install`.
+.workbench
+
 # mise — machine-local overrides and their lockfiles. mise.toml and mise.lock are committed.
 mise.local.toml
 mise.*.local.toml
@@ -19,8 +22,10 @@ mise.*.local.toml
 # hk — machine-local hook overrides. hk.pkl is committed.
 hk.local.pkl
 
-# fnox — machine-local secret overrides. fnox.toml is committed; it holds no values.
-fnox.local.toml
+# Environment: values stay local; the schema is committed.
+.env
+.env.*
+!.env.schema
 
 # Beads / Dolt files (added by bd init)
 .dolt/

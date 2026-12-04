@@ -2,11 +2,11 @@
 id: policy.0008
 title: Justify Every Third-Party Dependency
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Justify Every Third-Party Dependency
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

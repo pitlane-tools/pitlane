@@ -2,39 +2,6 @@
 
 lockfile_version = 3
 
-[[tools.1password]]
-version = "2.41.1"
-backend = "vfox:jdx/vfox-1password"
-specifiers = ["2.41.1"]
-
-[tools.1password."platforms.linux-arm64"]
-checksum = "sha256:89abd60c17d5c614066c20e6abed816449eb018c5e0679ed63d57071c7bee85e"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_linux_arm64_v2.41.1.zip"
-
-[tools.1password."platforms.linux-arm64-musl"]
-checksum = "sha256:89abd60c17d5c614066c20e6abed816449eb018c5e0679ed63d57071c7bee85e"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_linux_arm64_v2.41.1.zip"
-
-[tools.1password."platforms.linux-x64"]
-checksum = "sha256:e52476700cba9202ac7469bdfb2648ecdbf3438ac85822010f77230139e74966"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_linux_amd64_v2.41.1.zip"
-
-[tools.1password."platforms.linux-x64-musl"]
-checksum = "sha256:e52476700cba9202ac7469bdfb2648ecdbf3438ac85822010f77230139e74966"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_linux_amd64_v2.41.1.zip"
-
-[tools.1password."platforms.macos-arm64"]
-checksum = "sha256:2289771b68b521ee3dc1d63a013a6a1c5691e0c53e4c4fe79af8042b6ad3c7f5"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_darwin_arm64_v2.41.1.zip"
-
-[tools.1password."platforms.macos-x64"]
-checksum = "sha256:e77fc9a8ebb23c176fed7c56ea6e4a7184d2b89957e9a5d9a2feb724e7e0574b"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_darwin_amd64_v2.41.1.zip"
-
-[tools.1password."platforms.windows-x64"]
-checksum = "sha256:7c7ab33e0c1096db62645b72bdf3e284e8734cd39ee0175922ef7ab2a18370da"
-url = "https://cache.agilebits.com/dist/1P/op2/pkg/v2.41.1/op_windows_amd64_v2.41.1.zip"
-
 [[tools.actionlint]]
 version = "1.7.12"
 backend = "aqua:rhysd/actionlint"
@@ -81,102 +48,6 @@ checksum = "sha256:6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f
 url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
 url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924919"
 provenance = "github-attestations"
-
-[[tools.bun]]
-version = "1.3.9"
-backend = "core:bun"
-specifiers = ["1.3.9"]
-
-[tools.bun."platforms.linux-arm64"]
-checksum = "sha256:a2c2862bcc1fd1c0b3a8dcdc8c7efb5e2acd871eb20ed2f17617884ede81c844"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-aarch64.zip"
-
-[tools.bun."platforms.linux-arm64-musl"]
-checksum = "sha256:412e9b2732d148cb127a753d63899b0333c4f4f1bd8dde79316ecfb7ef170270"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-aarch64-musl.zip"
-
-[tools.bun."platforms.linux-x64"]
-checksum = "sha256:4680e80e44e32aa718560ceae85d22ecfbf2efb8f3641782e35e4b7efd65a1aa"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-x64.zip"
-
-[tools.bun."platforms.linux-x64-baseline"]
-checksum = "sha256:104d4d037f4b35e10215c0507e1779691f39c57bd91ddeefe11cad781e3fc4b9"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-x64-baseline.zip"
-
-[tools.bun."platforms.linux-x64-musl"]
-checksum = "sha256:04b7184318937623d317de6b25e82bef7bf5cce0b241501c5d0499513201c72d"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-x64-musl.zip"
-
-[tools.bun."platforms.linux-x64-musl-baseline"]
-checksum = "sha256:40ea1b2b209d393a07e06299d2d19a31710f1e55d15811a193bfa7c9dd757e01"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-linux-x64-musl-baseline.zip"
-
-[tools.bun."platforms.macos-arm64"]
-checksum = "sha256:cde6a4edf19cf64909158fa5a464a12026fd7f0d79a4a950c10cf0af04266d85"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-darwin-aarch64.zip"
-
-[tools.bun."platforms.macos-x64"]
-checksum = "sha256:588f4a48740b9a0c366a00f878810ab3ab5e6734d29b7c3cbdd9484b74a007de"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-darwin-x64.zip"
-
-[tools.bun."platforms.macos-x64-baseline"]
-checksum = "sha256:a6e15821aa60795f541ce18fce16bca9f2a94e193068b77f6f33330f4d0a3ad5"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-darwin-x64-baseline.zip"
-
-[tools.bun."platforms.windows-x64"]
-checksum = "sha256:f4c1cf3549f6af986dc6535c40b4785ff1a7e7805e59637ec450fc11adb0c874"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-windows-x64.zip"
-
-[tools.bun."platforms.windows-x64-baseline"]
-checksum = "sha256:cc22962b3dcc51f279f13bf843675e052479e64a323f85eb29442066cf3942fe"
-url = "https://github.com/oven-sh/bun/releases/download/bun-v1.3.9/bun-windows-x64-baseline.zip"
-
-[[tools.fnox]]
-version = "1.42.1"
-backend = "packslip:github.com/jdx/fnox"
-specifiers = ["1.42.1"]
-
-[tools.fnox."platforms.linux-arm64"]
-checksum = "sha256:6eea3acbb0cdc06ad5b5f90906c99e6a8f5426a002c7057784b21c6c6f0e6700"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-aarch64-unknown-linux-gnu.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.linux-arm64-musl"]
-checksum = "sha256:ccf0b37c87ce3ae90df2b759ca88b7210e2dbecef4976c8c05cfed648f45089f"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-aarch64-unknown-linux-musl.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.linux-x64"]
-checksum = "sha256:1c6f91f5e4ee6d53edc42acd56fa211dfc6ffd7cdef4ae7dd224490f5fadd8a0"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-x86_64-unknown-linux-gnu.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.linux-x64-musl"]
-checksum = "sha256:6ec01a0c8dc57da6d0b88d71ea6b4f65c7f8ee3c74c740532d08b89b094cba7f"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-x86_64-unknown-linux-musl.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.macos-arm64"]
-checksum = "sha256:06cd00e066958d49d96ae137f2162b92cfb0a66e4eb5a9e6efad32a306bf8b95"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-aarch64-apple-darwin.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.macos-x64"]
-checksum = "sha256:29df4de085277c5b70637c3f065824060f314e7a56c8d34ea8074d5af1f8623b"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-x86_64-apple-darwin.tar.gz"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
-
-[tools.fnox."platforms.windows-x64"]
-checksum = "sha256:64ff3ace04c22fa66457016881d0030b1b44cd2f46983dd2948682ee3c86d6f7"
-url = "https://github.com/jdx/fnox/releases/download/v1.42.1/fnox-x86_64-pc-windows-msvc.zip"
-signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
-repository_ids = { repository = "1078762196" }
 
 [[tools.gh]]
 version = "2.103.2"
@@ -225,6 +96,53 @@ url = "https://github.com/cli/cli/releases/download/v2.103.2/gh_2.103.2_windows_
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/670305204"
 provenance = "github-attestations"
 
+[[tools."github:dmno-dev/varlock"]]
+version = "1.25.0"
+backend = "github:dmno-dev/varlock"
+specifiers = ["1.25.0"]
+
+[tools."github:dmno-dev/varlock"."platforms.linux-arm64"]
+checksum = "sha256:900dfc310a8d94023bc74bfe034903fe5580ac69809740e5baf03b96998d9d71"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963525"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-arm64-musl"]
+checksum = "sha256:85ec2c5e3e75582b9f55351eabc9211521f131932c41d1356801eea2971bfac3"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-musl-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963522"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64"]
+checksum = "sha256:46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963519"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64-musl"]
+checksum = "sha256:abc643e6d53498984a8de3f4834a4526715aed4a71135eb9fa5c431ae14ab7f7"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-musl-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963526"
+
+[tools."github:dmno-dev/varlock"."platforms.macos-arm64"]
+checksum = "sha256:7d75d56356537f12f7d52bc5f0a4318936e6d1699df3bc9c733825ad9de00d19"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963530"
+
+[tools."github:dmno-dev/varlock"."platforms.macos-x64"]
+checksum = "sha256:20c0615bf813b9fd546d4b846805d4b27c4175a092ad1d6e728e63c344b01791"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-macos-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963638"
+
+[tools."github:dmno-dev/varlock"."platforms.windows-x64"]
+checksum = "sha256:a53007f5840a2a2b30993688aed70f87f48e55775f9d9030c28b91cd27414759"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-win-x64.zip"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963643"
+
 [[tools."github:gastownhall/beads"]]
 version = "1.3.2"
 backend = "github:gastownhall/beads"
@@ -272,10 +190,53 @@ url = "https://github.com/gastownhall/beads/releases/download/v1.3.2/beads_1.3.2
 url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/670845961"
 provenance = "github-attestations"
 
+[[tools."github:markmals/workbench"]]
+version = "3.2.0"
+backend = "github:markmals/workbench"
+specifiers = ["3.2.0"]
+unsupported_platforms = ["windows-x64"]
+
+[tools."github:markmals/workbench"."platforms.linux-arm64"]
+checksum = "sha256:fb6bfd98f8c9ad70aefb0f1b4f955d97ce448da03dc7ab4288c85017cadbb567"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081482"
+provenance = "github-attestations"
+
+[tools."github:markmals/workbench"."platforms.linux-arm64-musl"]
+checksum = "sha256:fb6bfd98f8c9ad70aefb0f1b4f955d97ce448da03dc7ab4288c85017cadbb567"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081482"
+provenance = "github-attestations"
+
+[tools."github:markmals/workbench"."platforms.linux-x64"]
+checksum = "sha256:43b9e0f6dad83c1328dd69a6dd8ba8105026df60f78696e0656d5de6a75d5cfe"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081519"
+provenance = "github-attestations"
+
+[tools."github:markmals/workbench"."platforms.linux-x64-musl"]
+checksum = "sha256:43b9e0f6dad83c1328dd69a6dd8ba8105026df60f78696e0656d5de6a75d5cfe"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081519"
+provenance = "github-attestations"
+
+[tools."github:markmals/workbench"."platforms.macos-arm64"]
+checksum = "sha256:9e18af8e0791096acdf589ce381a991530ef14194b4ae26bf263aed20cde9ddd"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081406"
+provenance = "github-attestations"
+
+[tools."github:markmals/workbench"."platforms.macos-x64"]
+checksum = "sha256:684ef1b3ed12985e00b2095ceb42e359293f061eac2445a32933467417c2806b"
+url = "https://github.com/markmals/workbench/releases/download/v3.2.0/workbench-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/833081449"
+provenance = "github-attestations"
+
 [[tools.hk]]
 version = "2.8.1"
 backend = "packslip:github.com/jdx/hk"
 specifiers = ["2.8.1"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.hk."platforms.linux-arm64"]
 checksum = "sha256:50d7b26988ce8aff77697188a2e1e9d01162de203e7b9ace7ec0d42365c4ea61"
