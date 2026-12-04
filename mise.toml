@@ -39,10 +39,6 @@ worktrunk = "0.81.0" # provides `wt`
 # Beads is not in the mise registry; the GitHub release backend installs the same
 # binary `brew install beads` does. Pin it: an older `bd` refuses to open a newer DB.
 "github:gastownhall/beads" = "1.3.2" # provides `bd`
-# One `.omp/tools/dynamic-workflows` test loads the workflow tool through Oh My Pi's
-# real custom-tool loader, and that loader only runs on Bun. Pinning it here is what
-# makes `mise run omp:test` work on a fresh clone and on a CI runner.
-bun = "1.3.9"
 
 [hooks]
 postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
@@ -95,7 +91,7 @@ alias = "c"
 # The per-package suites are not here: they boot real Vite servers, workerd and
 # Chromium, and `.github/workflows/test.yml` runs them as a matrix. `mise run test`
 # runs them all locally when you want them.
-depends = ["docs:build", "docs:test", "docs:api:test", "tools:test", "omp:test", "policies"]
+depends = ["docs:build", "docs:test", "docs:api:test", "tools:test", "policies"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.validate]
@@ -154,17 +150,10 @@ depends = ["docs:api"]
 run = ["tsc", "tsc --project docs/tsconfig.json", "tsc --project .typedoc/tsconfig.json"]
 
 [tasks."tools:test"]
-description = "The record and policy tooling's own node:test suites"
+description = "The policy, lint, and release tooling's own node:test suites"
 # The glob form, not `node --test tools/`: it names exactly what runs and does not
 # depend on the runner's directory-discovery rules.
 run = "node --test 'tools/*.test.ts' 'tools/policies/*.test.ts' 'tools/lint/*.test.ts'"
-
-[tasks."omp:test"]
-description = "The Oh My Pi `workflow` tool's own tests"
-# Vitest rather than `node --test`: these suites mock OMP's native-loading modules
-# with `vi.mock`/`vi.hoisted`, which `node:test` has no equivalent for. `--dir`
-# scopes Vitest to that tree so it never collects a package's suite.
-run = "vitest run --dir .omp/tools"
 
 [tasks.policies]
 description = "The repository policies in tools/policies/, over built packages and docs"
