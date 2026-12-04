@@ -4,14 +4,14 @@
 
 ## Proposal
 
-<!-- Link the proposal and state whether its accepted behavior is FULLY or PARTIALLY implemented. -->
+<!-- Link the proposal on the feature branch, never at a commit, and state whether its accepted behavior is FULLY or PARTIALLY implemented. -->
 
-- Proposal: [<proposal-id>](proposal-url)
+- Proposal: [<proposal-id>](https://github.com/<owner>/<repo>/blob/<branch>/proposals/<NNNN>-<slug>.md)
 - Implementation: <FULLY | PARTIALLY> implemented
 
 ## What was built
 
-<!-- Summarize the delivered behavior, not the implementation internals. -->
+<!-- Summarize the delivered behavior, not the implementation internals. Link the current specifications and records this change revised. -->
 
 - <Delivered behavior>
 
@@ -50,7 +50,7 @@
 
 ## Remaining limitations
 
-<!-- State known behavior gaps or constraints that remain after this change. -->
+<!-- State known behavior gaps or constraints that remain after this change, including specified behavior no check exercised. -->
 
 - <Known limitation or None.>
 
