@@ -51,16 +51,20 @@ _.path = ["{{config_root}}/node_modules/.bin", "{{config_root}}/docs/cloudflare/
 # ── The uniform surface ──────────────────────────────────────────────────────
 
 [tasks.setup]
-description = "Idempotent first-run bootstrap: dependencies, work tracker, git hooks"
+description = "Idempotent first-run bootstrap: dependencies, this machine's Beads replica, git hooks"
 depends = ["deps:install"]
 run = [
-    # `--skip-agents` stops bd from writing its own agent-instruction files; AGENTS.md
-    # documents the work tracker itself.
-    # `--skip-hooks` is load-bearing: without it `bd init` points core.hooksPath at
-    # .beads/hooks, and every hook hk installs is then ignored by git.
-    "bd init --init-if-missing --non-interactive --prefix pitlane --skip-agents --skip-hooks",
-    # Commit `.beads/issues.jsonl` so the work graph is reviewable in a diff.
+    # A clone restores this machine's replica from the remote's `refs/dolt/data`
+    # (`bd bootstrap` never replaces a replica that exists); only a repository without a
+    # Beads workspace creates one, since `bd init` here would start an unrelated history.
+    # `--skip-agents` stops bd from writing its own agent-instruction files; `--skip-hooks`
+    # is load-bearing: without it `bd init` points core.hooksPath at .beads/hooks, and
+    # every hook hk installs is then ignored by git.
+    "if [ -f .beads/config.yaml ]; then bd bootstrap --yes; else bd init --non-interactive --prefix pitlane --skip-agents --skip-hooks; fi",
+    # Commit `.beads/issues.jsonl` so the work graph is reviewable in a diff, and leave
+    # pushing the replica to the beads:sync task and the git hooks that run it.
     "bd config set export.auto true",
+    "bd config set dolt.auto-push false",
     # hk owns every git hook, beads included (see hk.pkl). Never run `bd hooks install`.
     "hk install --mise",
     # The vendored Remix skills used to be refreshed by a `postinstall` script. The
