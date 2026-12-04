@@ -106,6 +106,18 @@ run = "node tools/validate.ts"
 description = "Where the work stands: current phase, next action, who acts"
 run = "node tools/status.ts"
 
+[tasks."beads:sync"]
+description = "Sync this machine's Beads replica with the project's remote"
+run = "workbench beads sync --output text"
+
+[tasks."beads:claim"]
+description = "Claim a Beads item as this machine and confirm the claim survived a sync: `mise run beads:claim -- <id>`"
+run = "workbench beads claim --output text"
+
+[tasks."beads:close"]
+description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
+run = "workbench beads close --output text"
+
 [tasks.fmt]
 alias = "f"
 description = "Format with Oxfmt; accepts file paths"
