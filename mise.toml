@@ -11,8 +11,22 @@ min_version = "2026.10.4"
 experimental = true
 # Keep mise.lock current as tools change; `mise lock --platform …` regenerates it.
 lockfile = true
+# The platforms mise.lock covers: the CI runners (Linux, macOS, Windows) and contributors' machines.
+# Without this, `mise install` on a newer mise adds its `-baseline` platforms to the lock.
+lockfile_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "linux-x64",
+    "linux-x64-musl",
+    "macos-arm64",
+    "macos-x64",
+    "windows-x64",
+]
 
 [tools]
+# The Workbench package: the `workbench` CLI and the process, rules, skills, and templates the
+# harnesses load from `.workbench`, which the postinstall hook below links to this release.
+"github:markmals/workbench" = "3.1.0"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
 fnox = "1.42.1"
@@ -29,6 +43,9 @@ worktrunk = "0.81.0" # provides `wt`
 # real custom-tool loader, and that loader only runs on Bun. Pinning it here is what
 # makes `mise run omp:test` work on a fresh clone and on a CI runner.
 bun = "1.3.9"
+
+[hooks]
+postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
 
 [env]
 # Locally installed CLIs — oxfmt, oxlint, tsdown, tsc, vite, vitest, vale, changeset —

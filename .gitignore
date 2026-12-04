@@ -10,6 +10,9 @@ packages/*/dist
 demos/*/dist
 .superpowers/
 
+# The Workbench package link: machine-local, recreated by `mise install`.
+.workbench
+
 # mise — machine-local overrides and their lockfiles. mise.toml and mise.lock are committed.
 mise.local.toml
 mise.*.local.toml
