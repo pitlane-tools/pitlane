@@ -2,15 +2,15 @@
 id: policy.0015
 title: Write Source Checks as Oxlint Rules
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Write Source Checks as Oxlint Rules
 
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
+
 ## Introduction
 
-This policy governs how other policies are enforced rather than deriving from a principle in `VISION.md`. It extends `.agents/rules/enforcement-hierarchy.md`, which requires a rule to become a check wherever it can. It settles which kind of check to write: an Oxlint rule, or a module run by `vp run policies`.
+This policy governs how other policies are enforced rather than deriving from a principle in `VISION.md`. It extends Workbench's `enforcement-hierarchy` rule, which requires a rule to become a check wherever it can. It settles which kind of check to write: an Oxlint rule, or a module run by `vp run policies`.
 
 ## The rule
 

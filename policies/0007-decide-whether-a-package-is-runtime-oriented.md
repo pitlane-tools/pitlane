@@ -2,11 +2,11 @@
 id: policy.0007
 title: Decide Whether a Package Is Runtime-Oriented
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Decide Whether a Package Is Runtime-Oriented
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 
