@@ -84,7 +84,8 @@ jobs:
             - name: Pack with pnpm
               run: |
                   npx --yes pnpm@12.6.0 pack --pack-destination .
-                  if tar -xzOf ./*.tgz package/package.json | grep -q '"workspace:'; then
+                  manifest="$(tar -xzOf ./*.tgz package/package.json)"
+                  if grep -q '"workspace:' <<<"$manifest"; then
                       echo "Packed tarball still declares a workspace: dependency" >&2
                       exit 1
                   fi
@@ -471,7 +472,8 @@ jobs:
             - name: Pack with pnpm
               run: |
                   npx --yes pnpm@12.6.0 pack --pack-destination .
-                  if tar -xzOf ./*.tgz package/package.json | grep -q '"workspace:'; then
+                  manifest="$(tar -xzOf ./*.tgz package/package.json)"
+                  if grep -q '"workspace:' <<<"$manifest"; then
                       echo "Packed tarball still declares a workspace: dependency" >&2
                       exit 1
                   fi
