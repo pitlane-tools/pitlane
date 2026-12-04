@@ -21,7 +21,7 @@ lockfile_platforms = [
 [tools]
 # The Workbench package: the `workbench` CLI and the process, rules, skills, and templates the
 # harnesses load from `.workbench`, which the postinstall hook below links to this release.
-"github:markmals/workbench" = "3.1.0"
+"github:markmals/workbench" = "3.2.0"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
 gh = "2.103.2"
