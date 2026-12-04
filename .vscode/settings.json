@@ -49,7 +49,7 @@
     "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {
         "package.json": "pnpm-*.yaml, package-lock.json, workspace.json",
-        "mise.toml": "mise.lock, hk.pkl, fnox.toml, .oxfmtrc.jsonc, .oxlintrc.jsonc, .editorconfig, .worktreeinclude",
+        "mise.toml": "mise.lock, hk.pkl, .env.schema, .oxfmtrc.jsonc, .oxlintrc.jsonc, .editorconfig, .worktreeinclude",
         // FIXME: Why isn't this nesting pattern working?
         "README.md": "AGENTS.md, CLAUDE.md",
         "tsdown.config.ts": "vitest.config.ts",

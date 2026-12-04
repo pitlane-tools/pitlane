@@ -1,14 +1,9 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # mise owns the task graph. Every other tool is invoked from a task here, so the
 # local gate and the CI gate cannot drift apart.
-#
-# `secrets` on a task is rejected by mise < 2026.10.4.
-min_version = "2026.10.4"
+min_version = "2026.11.9"
 
 [settings]
-# Required for `[secrets.fnox]` task grants.
-# A global or local-only setting does not travel to CI, so it is committed here.
-experimental = true
 # Keep mise.lock current as tools change; `mise lock --platform …` regenerates it.
 lockfile = true
 # The platforms mise.lock covers: the CI runners (Linux, macOS, Windows) and contributors' machines.
@@ -29,8 +24,6 @@ lockfile_platforms = [
 "github:markmals/workbench" = "3.1.0"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
-fnox = "1.42.1"
-"1password" = "2.41.1" # provides `op`, the 1Password CLI fnox shells out to
 gh = "2.103.2"
 actionlint = "1.7.12"
 node = "26.12.1" # 26 or newer: every tools/*.ts runs on native type stripping
@@ -39,6 +32,9 @@ worktrunk = "0.81.0" # provides `wt`
 # Beads is not in the mise registry; the GitHub release backend installs the same
 # binary `brew install beads` does. Pin it: an older `bd` refuses to open a newer DB.
 "github:gastownhall/beads" = "1.3.2" # provides `bd`
+# Varlock loads the variables `.env.schema` declares; a command that needs a credential runs
+# under `varlock run --`.
+"github:dmno-dev/varlock" = "1.25.0"
 
 [hooks]
 postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
@@ -51,12 +47,6 @@ postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}
 # root, because it is pinned to the Worker's own config; its bin directory is listed
 # so `mise run docs:serve` and the deploy workflows can call `cf` by name.
 _.path = ["{{config_root}}/node_modules/.bin", "{{config_root}}/docs/cloudflare/node_modules/.bin"]
-
-# Secrets are resolved by fnox and granted per task with `secrets = [...]`.
-# Never list a secret in `[env]` — that would export it to every process.
-# This block must exist: without it `mise tasks validate` rejects a grant.
-[secrets.fnox]
-# profile = "dev"
 
 # ── The uniform surface ──────────────────────────────────────────────────────
 

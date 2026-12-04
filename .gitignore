@@ -22,8 +22,10 @@ mise.*.local.toml
 # hk — machine-local hook overrides. hk.pkl is committed.
 hk.local.pkl
 
-# fnox — machine-local secret overrides. fnox.toml is committed; it holds no values.
-fnox.local.toml
+# Environment: values stay local; the schema is committed.
+.env
+.env.*
+!.env.schema
 
 # Beads / Dolt files (added by bd init)
 .dolt/
