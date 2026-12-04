@@ -1,16 +1,19 @@
 # Pitlane
 
-This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail, so run `mise install`.
+This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail.
 
 This file holds only what is true of this project. The process itself comes from the Workbench package. Pitlane's additions to it are the rules in [`.agents/rules/`](.agents/rules/) and the proposal, guide, and readiness-report templates in [`.agents/templates/`](.agents/templates/), which override the package's.
 
-On a fresh clone:
+## First-run setup
 
-```sh
-mise install     # the pinned tools, and the .workbench link
-mise run setup   # dependencies, this machine's Beads replica, the git hooks
-mise run status  # where the work stands
-```
+Before any other work, check that `.workbench/rules/workbench.md` exists. When it is missing or dangling, or `workbench` is not on `PATH`, this machine is not set up for the project yet:
+
+1. Run `./scripts/bootstrap`. It installs mise if it is missing, trusts `mise.toml`, runs `mise install` (which links `.workbench`) and `mise run setup` (which here also installs the pnpm dependencies and refreshes the vendored Remix skills), and finishes with `workbench project doctor`. Run without a terminal, it never edits the human's shell startup files.
+2. Read what `workbench project doctor` reported. If `agent-shell-path` failed, ask the human before running `./scripts/bootstrap --configure-shell`, or show them the lines its fix gives. If `gh-auth` warned, walk them through `gh auth login`. `mise run doctor` checks again.
+3. Stay in this session: read `.workbench/rules/workbench.md` now and follow it, reading each skill it names from `.workbench/skills/<name>/SKILL.md`. Orient with `workbench workflow status`, or `mise exec -- workbench workflow status` while `workbench` is not on this shell's `PATH`.
+4. Tell the human that `/reload-plugins` in Claude Code or Oh My Pi (`/restart` in Oh My Pi if that is not enough) loads Workbench's skills and contract without losing this conversation, and that in other harnesses a new session does.
+
+Harnesses without a Workbench plugin declaration, such as Codex, Cursor, or GitHub Copilot, do not load Workbench themselves: read `.workbench/rules/workbench.md` and the skills in `.workbench/skills/` directly.
 
 ## Purpose and layout
 
@@ -37,6 +40,7 @@ mise owns every task and every toolchain. Node, pnpm, hk, `gh`, actionlint, `wt`
 | `mise run docs:api` · `docs:api:test` · `docs:mdx` · `docs:prose` | TypeDoc reference, its tests, the MDX typecheck, Vale |
 | `mise run changeset` · `changeset:status` · `changeset:version` | release notes, the pending plan, and applying it |
 | `mise run status` · `beads:sync` · `beads:claim` · `beads:close` | where the work stands, and this machine's Beads replica |
+| `mise run doctor` | whether this machine and its agent shells are ready for the project |
 | `mise run update-remix-skills` | refresh the vendored Remix skills in `.agents/skills/remix/` |
 
 `mise run check` is `hk check --all` (whitespace, newlines, conflict markers, actionlint, Oxfmt, Oxlint, typecheck) plus `validate`, `tools:test`, `policies`, and the docs tasks; the per-package suites stay in CI's matrix. [`.agents/rules/pitlane-verification.md`](.agents/rules/pitlane-verification.md) says which of these proves which claim.

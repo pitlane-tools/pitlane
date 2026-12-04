@@ -110,6 +110,10 @@ run = [
 description = "Where the work stands: current phase, next action, who acts, and Beads"
 run = "workbench workflow status --output text"
 
+[tasks.doctor]
+description = "Check whether this machine and its agent shells are ready for this Workbench project"
+run = "workbench project doctor --output text"
+
 [tasks."beads:sync"]
 description = "Sync this machine's Beads replica with the project's remote"
 run = "workbench beads sync --output text"
