@@ -1,14 +1,15 @@
 name: Test
 
+# Pull requests only. A push to a branch with an open pull request fires both
+# `push` and `pull_request`, under different refs, so listening to both ran the
+# whole matrix twice per push and queued twice the macOS jobs the plan's
+# concurrency cap allows. Every branch gets a pull request before its first
+# review, so `pull_request` alone still tests every revision anyone reviews.
 on:
-    push:
-        branches-ignore:
-            - main
     pull_request:
-        branches:
-            - main
 
-# A newer push to the same ref supersedes the matrix already running for it.
+# A newer push to the same pull request supersedes the matrix already running
+# for it.
 concurrency:
     group: test-${{ github.ref }}
     cancel-in-progress: true
@@ -177,6 +178,10 @@ jobs:
     platforms:
         name: ${{ matrix.pkg }} (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
+        # A suite finishes in about two minutes, so a run still going after
+        # fifteen is hung. This caps runner time only: GitHub does not count the
+        # wait for a runner, so a job no runner picks up still sits queued.
+        timeout-minutes: 15
         defaults:
             run:
                 shell: bash
@@ -306,8 +311,8 @@ jobs:
     # lint, types, the record and Workbench setup checks, the policy and release
     # tooling's own suites, the repository policies over the built packages, and
     # the documentation build. No git hook runs it; this job does, on every
-    # push. The heavy per-package suites stay in the matrix above rather than in
-    # the gate.
+    # push to a pull request. The heavy per-package suites stay in the matrix
+    # above rather than in the gate.
     check:
         name: Check
         runs-on: ubuntu-latest
@@ -337,7 +342,6 @@ jobs:
     # reacts to.
     changeset:
         name: Changeset
-        if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code
