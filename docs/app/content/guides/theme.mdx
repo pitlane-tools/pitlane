@@ -510,11 +510,12 @@ function App() {
 
 ## Explore the demo
 
-The [theme demo](https://github.com/pitlane-tools/pitlane/tree/main/demos/theme) is a Remix application for inspecting rendered token styles and component variants. Build the package, then start the demo from its directory:
+The [theme demo](https://github.com/pitlane-tools/pitlane/tree/main/demos/theme) is a Remix application for inspecting rendered token styles and component variants. From a clone of the repository, install its dependencies, build the packages the demo uses, then start the demo from its directory:
 
 ```sh
-vp install
-vp -C packages/theme run build
+mise run deps:install
+mise run build:theme
+mise run build:vite-plugin-remix
 cd demos/theme
-vp run dev
+pnpm run dev
 ```
