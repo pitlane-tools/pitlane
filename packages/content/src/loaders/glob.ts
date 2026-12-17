@@ -16,6 +16,10 @@ import { read } from "./read.ts";
  * They reach Sätteri as given, with three additions: `headings()` runs before
  * the mdast plugins, `rawStyles()` runs after the hast plugins, and
  * frontmatter parsing stays on.
+ *
+ * This type checks the options' shape, not Sätteri's API. Writing them
+ * `satisfies CompileOptions`, with `CompileOptions` from `satteri`, checks
+ * feature names and plugin definitions against the Sätteri you installed.
  */
 export interface SatteriOptions {
     /**

@@ -68,4 +68,28 @@ describe("glob's satteri option", () => {
             NonNullable<Parameters<typeof glob>[0]["satteri"]>
         >();
     });
+
+    it("keeps Sätteri's own checking for options written to satisfy CompileOptions", () => {
+        expectTypeOf(glob).toBeCallableWith({
+            pattern: "**/*.md",
+            satteri: {
+                features: { math: true },
+                mdastPlugins: [
+                    {
+                        name: "spy",
+                        heading(node, context) {
+                            context.textContent(node);
+                        },
+                    },
+                ],
+            } satisfies CompileOptions,
+        });
+        expectTypeOf(glob).toBeCallableWith({
+            pattern: "**/*.md",
+            satteri: {
+                // @ts-expect-error Sätteri has no `maht` feature.
+                features: { maht: true },
+            } satisfies CompileOptions,
+        });
+    });
 });
