@@ -3,14 +3,18 @@ import type { HTMLElement } from "./html-parser.ts";
 import { parse } from "./html-parser.ts";
 
 /**
- * Requests are dispatched straight into the router, so the origin is never
- * used for anything but satisfying the `Request` constructor.
+ * Requests are dispatched straight into the router, so the origin only
+ * satisfies the `Request` constructor and tells a link that stays on the site
+ * from one that resolves to another host.
  */
 const BASE_URL = "http://localhost";
 
 /** One fetched path and the response the router produced for it. */
 export interface CrawlResult {
-    /** The path that was requested, exactly as it was queued. */
+    /**
+     * The path that was requested: a starting path exactly as given, or a
+     * followed link resolved as {@link CrawlOptions.spider} describes.
+     */
     pathname: string;
     /**
      * Where the response belongs on disk. HTML lands at `<pathname>/index.html`
@@ -41,6 +45,15 @@ export interface CrawlOptions {
     /**
      * Follow `<a href>` and `<link rel="alternate">` to discover more paths.
      * Turn it off to fetch exactly the paths given.
+     *
+     * A followed link resolves against the page it appears on, the way a
+     * browser resolves it, and loses its query string and fragment:
+     * `/search?q=a` and `/about#team` queue `/search` and `/about`, and
+     * `/../escape` queues `/escape`. Percent-escapes are decoded, so `/über`
+     * and `/%C3%BCber` are one path, written where a static host looks for it.
+     * An escaped `/`, `\`, `?`, `#`, `%`, or NUL stays escaped, since decoding
+     * it would change which path is meant. A link that resolves to another
+     * origin is skipped.
      *
      * @default true
      */
@@ -295,11 +308,25 @@ function isRelativeUrl(href: string): boolean {
 }
 
 function resolveHref(href: string, baseUrl: string): string | null {
-    if (href.startsWith("/")) return href;
+    let url = URL.parse(href, `${BASE_URL}${baseUrl}`);
+    if (url?.origin !== BASE_URL) return null;
+    return url.pathname.split("/").map(decodeSegment).join("/");
+}
 
+/**
+ * Decodes one path segment so it names the file a static host looks up, which
+ * decodes the request path the same way. A segment stays escaped when decoding
+ * would change which path it means: `/` or `\` would split it, `.` or `..`
+ * would climb a directory, `?`, `#`, or `%` would change the request built
+ * from it, and NUL is no filename.
+ */
+function decodeSegment(segment: string): string {
+    let decoded: string;
     try {
-        return new URL(href, `${BASE_URL}${baseUrl}`).pathname;
+        decoded = decodeURIComponent(segment);
     } catch {
-        return null;
+        return segment;
     }
+    if (/[/\\?#%\0]/.test(decoded) || decoded === "." || decoded === "..") return segment;
+    return decoded;
 }

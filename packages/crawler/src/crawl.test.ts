@@ -1,5 +1,9 @@
+import * as fc from "fast-check";
+import * as path from "node:path";
 import { createRouter } from "remix/router";
 import { describe, expect, it } from "vitest";
+
+import type { CrawlOptions, CrawlTarget } from "./crawl.ts";
 
 import { crawl } from "./crawl.ts";
 
@@ -15,6 +19,36 @@ function js(content = ""): Response {
     return new Response(content, {
         headers: { "Content-Type": "application/javascript" },
     });
+}
+
+/**
+ * A site whose page at `page` links to `hrefs` and whose every other path is
+ * an empty page. `requested` collects the pathname of each request it gets.
+ */
+function linksAt(page: string, hrefs: string[]): CrawlTarget & { requested: string[] } {
+    let body = hrefs.map(href => `<a href="${href}">link</a>`).join("");
+    let requested: string[] = [];
+    return {
+        requested,
+        fetch(request) {
+            let { pathname } = new URL(request.url);
+            requested.push(pathname);
+            return html(pathname === page ? body : "<html></html>");
+        },
+    };
+}
+
+/** Every `[pathname, filepath]` a crawl yields, sorted by pathname. */
+async function crawled(
+    target: CrawlTarget,
+    options?: CrawlOptions,
+): Promise<[pathname: string, filepath: string][]> {
+    let results: [string, string][] = [];
+    for await (let { pathname, filepath } of crawl(target, options)) {
+        results.push([pathname, filepath]);
+    }
+    // Paths are unique, so no two compare equal.
+    return results.toSorted(([a], [b]) => (a < b ? -1 : 1));
 }
 
 describe("crawl(router)", () => {
@@ -608,6 +642,123 @@ describe("crawl(router)", () => {
             visited.push(pathname);
         }
         expect(visited).toEqual(["/", "/other"]);
+    });
+
+    describe("following a link", () => {
+        it("resolves dot segments without leaving the root", async () => {
+            expect(await crawled(linksAt("/", ["/../../escape", "/docs/./../about"]))).toEqual([
+                ["/", "/index.html"],
+                ["/about", "/about/index.html"],
+                ["/escape", "/escape/index.html"],
+            ]);
+        });
+
+        it("drops the fragment and fetches the page once", async () => {
+            expect(await crawled(linksAt("/", ["/about#team", "/about"]))).toEqual([
+                ["/", "/index.html"],
+                ["/about", "/about/index.html"],
+            ]);
+        });
+
+        it("drops the query string, so one page is written for every query", async () => {
+            expect(await crawled(linksAt("/", ["/search?q=a", "/search?q=b"]))).toEqual([
+                ["/", "/index.html"],
+                ["/search", "/search/index.html"],
+            ]);
+        });
+
+        it("decodes the path, so it matches the same starting path", async () => {
+            let target = linksAt("/", ["/über", "/%C3%BCber"]);
+
+            expect(await crawled(target, { paths: ["/", "/über"] })).toEqual([
+                ["/", "/index.html"],
+                ["/über", "/über/index.html"],
+            ]);
+            expect(target.requested).toEqual(["/", "/%C3%BCber"]);
+        });
+
+        it("decodes a relative link resolved against its page", async () => {
+            expect(
+                await crawled(linksAt("/blog/", ["über", "./my%20post"]), { paths: ["/blog/"] }),
+            ).toEqual([
+                ["/blog/", "/blog/index.html"],
+                ["/blog/my post", "/blog/my post/index.html"],
+                ["/blog/über", "/blog/über/index.html"],
+            ]);
+        });
+
+        it("keeps an escaped separator encoded, so it cannot climb out of the root", async () => {
+            expect(
+                await crawled(linksAt("/", ["/a%2Fb", "/a%5Cb", "/%2e%2e/x", "/%2e%2e%2fy"])),
+            ).toEqual([
+                ["/", "/index.html"],
+                ["/%2e%2e%2fy", "/%2e%2e%2fy/index.html"],
+                ["/a%2Fb", "/a%2Fb/index.html"],
+                ["/a%5Cb", "/a%5Cb/index.html"],
+                ["/x", "/x/index.html"],
+            ]);
+        });
+
+        it("keeps an escaped ?, #, or % encoded, so the page it names is the one requested", async () => {
+            let target = linksAt("/", ["/c%23", "/d%3F", "/e%25"]);
+
+            expect(await crawled(target)).toEqual([
+                ["/", "/index.html"],
+                ["/c%23", "/c%23/index.html"],
+                ["/d%3F", "/d%3F/index.html"],
+                ["/e%25", "/e%25/index.html"],
+            ]);
+            expect(target.requested.toSorted()).toEqual(["/", "/c%23", "/d%3F", "/e%25"]);
+        });
+
+        it("skips a link that resolves to another origin", async () => {
+            expect(
+                await crawled(linksAt("/", ["/\\evil.example/x", "HTTP://example.com/y"])),
+            ).toEqual([["/", "/index.html"]]);
+        });
+
+        it("never yields a path that leaves the output directory or carries a query or fragment", async () => {
+            let segment = fc.constantFrom(
+                "",
+                ".",
+                "..",
+                "%2e",
+                "%2E%2e",
+                ".%2e",
+                "a\\..\\..",
+                "%2e%2e%2f",
+                "%2e%2e%5C",
+                "a%2Fb",
+                "%00",
+                "x#y",
+                "x?y",
+                "%23",
+                "%3F",
+                "%25",
+                "%zz",
+                "über",
+                "%C3%BC",
+                "page",
+            );
+            let href = fc
+                .tuple(fc.constantFrom("/", "", "./", "../"), fc.array(segment, { maxLength: 6 }))
+                .map(([prefix, segments]) => prefix + segments.join("/"));
+
+            await fc.assert(
+                fc.asyncProperty(fc.array(href, { minLength: 1, maxLength: 4 }), async hrefs => {
+                    let target = linksAt("/docs/guide/", hrefs);
+                    for (let [pathname, filepath] of await crawled(target, {
+                        paths: ["/docs/guide/"],
+                    })) {
+                        expect(pathname).toMatch(/^\/[^?#\0]*$/);
+                        let relative = filepath.replace(/^\/+/, "");
+                        expect(path.posix.join("/out", relative)).toMatch(/^\/out\//);
+                        expect(path.win32.join("C:\\out", relative)).toMatch(/^C:\\out\\/);
+                    }
+                }),
+                { seed: 5, numRuns: 300 },
+            );
+        });
     });
 
     it("leaves the yielded HTML response body readable", async () => {

@@ -39,7 +39,7 @@ Install it directly for the other uses of a walk: static exports, sitemaps, link
 
 Returns an async iterator of `{ pathname, filepath, response }`, one per fetched path.
 
-- `pathname` is the path that was requested.
+- `pathname` is the path that was requested: a starting path as given, or a followed link [resolved as below](#how-a-followed-link-resolves).
 - `filepath` is where the response belongs on disk. HTML gets `<pathname>/index.html` so a static host serves it back for the original path; everything else keeps its own path.
 - `response` is the router's response, body unread.
 
@@ -58,12 +58,16 @@ A redirect yields nothing: there is no document to write, and the app still answ
 
 The first argument is anything with a `fetch(request: Request)` method: a `createRouter()` router, a built server bundle's default export, a worker-style `{ fetch }` object.
 
+### How a followed link resolves
+
+A followed link resolves against the page it appears on, the way a browser resolves it. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or NUL stays escaped, because decoding it would change which path is meant.
+
 ### What spidering skips
 
 The spider leaves these alone:
 
 - `rel="nofollow"` on a link, and `<meta name="robots" content="nofollow">` (or `googlebot`) on a page.
-- Absolute and protocol-relative URLs. Requests are dispatched under a placeholder origin, so an href that names a host is out of the crawl's reach.
+- Absolute and protocol-relative URLs, and any link that resolves to another host. Requests are dispatched under a placeholder origin, so an href that names a host is out of the crawl's reach.
 - `#fragment`, `mailto:`, `tel:`, `javascript:`, and `data:` hrefs.
 
 Use `ignorePageNofollow` when a page's `nofollow` is aimed at search engines rather than at the build, such as a versioned docs tree that should not be indexed but does need to be written out.
