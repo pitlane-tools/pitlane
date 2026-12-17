@@ -53,7 +53,9 @@ export interface CrawlOptions {
      */
     assets?: boolean;
     /**
-     * How many paths to fetch at once.
+     * How many paths to fetch at once: a positive integer. Any other value,
+     * such as `0`, a fraction, `NaN`, or `Infinity`, throws before the first
+     * request.
      *
      * @default 1
      */
@@ -112,6 +114,10 @@ export async function* crawl(
         ignorePageNofollow,
         onRedirect,
     } = options;
+
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+        throw new RangeError(`crawl(): concurrency must be a positive integer, got ${concurrency}`);
+    }
 
     let queue: string[] = [];
     let visited = new Set<string>();

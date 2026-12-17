@@ -356,6 +356,22 @@ describe("crawl(router)", () => {
         expect(visited.toSorted()).toEqual(["/", "/a", "/b", "/c"]);
     });
 
+    it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+        "rejects a concurrency of %s before fetching anything",
+        async concurrency => {
+            let fetches = 0;
+            let target = {
+                fetch() {
+                    fetches++;
+                    return html("<html></html>");
+                },
+            };
+
+            await expect(crawl(target, { concurrency }).next()).rejects.toThrow("concurrency");
+            expect(fetches).toBe(0);
+        },
+    );
+
     it("does not visit the same path twice", async () => {
         let router = createRouter();
         router.get("/", () => html('<a href="/shared">Shared</a>'));
