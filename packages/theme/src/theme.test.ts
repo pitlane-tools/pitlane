@@ -249,7 +249,76 @@ describe("raw", () => {
 
     it("resolves a reference inside a composite", () => {
         expect(theme.raw(theme.token.motion.press)).toBe(
-            "var(--motion-fast) cubic-bezier(0.25, 0.1, 0.25, 1) 0s",
+            "150ms cubic-bezier(0.25, 0.1, 0.25, 1) 0s",
+        );
+    });
+
+    it("resolves a reference written with a fallback, extra spaces, or in uppercase", () => {
+        let spelled = createTheme({
+            schema: { color: s.color(), shadow: s.shadow() },
+            tokens: {
+                color: { white: "#fff" },
+                shadow: {
+                    fallback: "0 1px 2px var(--color-white, rgb(0 0 0 / 0.5))",
+                    spaced: "0 1px 2px var( --color-white )",
+                    upper: "0 1px 2px VAR(--color-white)",
+                },
+            },
+        });
+        expect(spelled.raw(spelled.token.shadow.fallback)).toBe("0 1px 2px #fff");
+        expect(spelled.raw(spelled.token.shadow.spaced)).toBe("0 1px 2px #fff");
+        expect(spelled.raw(spelled.token.shadow.upper)).toBe("0 1px 2px #fff");
+    });
+
+    it("leaves a var() this theme does not declare as written, fallback included", () => {
+        let hosted = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { white: "#fff", page: "var(--host-page, var(--color-white))" } },
+        });
+        expect(hosted.raw(hosted.token.color.page)).toBe("var(--host-page, var(--color-white))");
+    });
+
+    it("leaves var() text inside a quoted CSS string alone", () => {
+        let fonts = createTheme({
+            schema: { font: s.font.family() },
+            tokens: {
+                font: {
+                    a: "Inter",
+                    literal: '"var(--font-literal)", serif',
+                    single: "'var(--font-a)', serif",
+                    escaped: '"say \\" var(--font-a)", serif',
+                },
+            },
+        });
+        expect(fonts.raw(fonts.token.font.literal)).toBe('"var(--font-literal)", serif');
+        expect(fonts.raw(fonts.token.font.single)).toBe("'var(--font-a)', serif");
+        expect(fonts.raw(fonts.token.font.escaped)).toBe('"say \\" var(--font-a)", serif');
+    });
+
+    it("leaves var() text inside a CSS comment alone", () => {
+        let commented = createTheme({
+            schema: { color: s.color(), note: s.any() },
+            tokens: {
+                color: { white: "#fff", page: "#000 /* was var(--color-white) */" },
+                note: "safe /* var(--note) */",
+            },
+        });
+        expect(commented.raw(commented.token.color.page)).toBe("#000 /* was var(--color-white) */");
+        expect(commented.raw(commented.token.note)).toBe("safe /* var(--note) */");
+    });
+
+    it("treats a backslash-escaped parenthesis as text, not as the end of a call", () => {
+        let escaped = createTheme({
+            schema: { color: s.color(), background: s.any() },
+            tokens: {
+                color: { a: "#fff" },
+                background: {
+                    page: "var(--host, url(https://example.com/a\\)b) var(--color-a))",
+                },
+            },
+        });
+        expect(escaped.raw(escaped.token.background.page)).toBe(
+            "var(--host, url(https://example.com/a\\)b) var(--color-a))",
         );
     });
 
@@ -346,6 +415,43 @@ describe("select", () => {
                 tokens: { color: { surface: t.color.surface } },
             })),
         ).toThrow(/references "color.white", which the projection dropped/);
+    });
+
+    it("fails when a reference written with a fallback would be rebound", () => {
+        let source = createTheme({
+            schema: { color: s.color(), accent: s.color() },
+            tokens: {
+                color: { white: "#fff", page: "var(--color-white, red)" },
+                accent: { red: "#f00" },
+            },
+        });
+        expect(() =>
+            source.select(base => ({
+                schema: { color: s.color() },
+                tokens: { color: { white: base.accent.red, page: base.color.page } },
+            })),
+        ).toThrow(
+            '"color.page" references "color.white", which the projection replaced with a different value',
+        );
+    });
+
+    it("fails when the projection gives a selected reference's target name to another value", () => {
+        let source = createTheme({
+            schema: { color: s.color(), accent: s.color() },
+            tokens: { color: { white: "#fff" }, accent: { red: "#f00" } },
+        }).extend(base => ({
+            schema: { color: s.color() },
+            tokens: { color: { page: base.color.white } },
+        }));
+        let rebinding = () =>
+            source.select(base => ({
+                schema: { color: s.color() },
+                tokens: { color: { white: base.accent.red, page: base.color.page } },
+            }));
+        expect(rebinding).toThrow(ThemeError);
+        expect(rebinding).toThrow(
+            '"color.page" references "color.white", which the projection replaced with a different value',
+        );
     });
 
     it("composes with extend", () => {
@@ -494,6 +600,35 @@ describe("validation", () => {
         ).toThrow(/both produce the CSS variable --a-b/);
     });
 
+    it("throws for a reference cycle through a reference inside a value", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { a: "#fff", b: "#000" } },
+        }).extend(base => ({ tokens: { color: { b: lightDark(base.color.a, "#000") } } }));
+        expect(() =>
+            theme.extend(base => ({ tokens: { color: { a: lightDark(base.color.b, "#fff") } } })),
+        ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
+    });
+
+    it("throws for a reference cycle written with fallbacks", () => {
+        expect(() =>
+            createTheme({
+                schema: { color: s.color() },
+                tokens: { color: { a: "var(--color-b, red)", b: "var(--color-a, blue)" } },
+            }),
+        ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
+    });
+
+    it("throws for a reference cycle that a mode override closes, naming the mode", () => {
+        expect(() =>
+            createTheme({
+                schema: { color: s.color() },
+                tokens: { color: { a: "#fff", b: "var(--color-a)" } },
+                modes: { dark: { tokens: { color: { a: "var(--color-b)" } } } },
+            }),
+        ).toThrow(new ThemeError('Reference cycle in mode "dark": color.a → color.b → color.a'));
+    });
+
     it("throws for a name containing a reserved character", () => {
         expect(() =>
             createTheme({ schema: { color: s.color() }, tokens: { color: { "a.b": "#fff" } } }),
@@ -607,6 +742,50 @@ describe("color-scheme", () => {
             tokens: { surface: { page: lightDark("#fff", "#111") } },
         });
         expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
+    });
+
+    it("declares light dark on :root when only a mode override uses light-dark()", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff" } },
+            modes: {
+                contrast: {
+                    media: "(prefers-contrast: more)",
+                    tokens: { color: { page: lightDark("#aaa", "#bbb") } },
+                },
+            },
+        });
+        expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
+    });
+
+    it("sees light-dark() written in uppercase in a mode", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff" } },
+            modes: {
+                contrast: {
+                    media: "(prefers-contrast: more)",
+                    tokens: { color: { page: "LIGHT-DARK(#fff, #000)" } },
+                },
+            },
+        });
+        expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
+    });
+
+    it("ignores light-dark() text inside a quoted string", () => {
+        let theme = createTheme({
+            schema: { font: s.font.family() },
+            tokens: { font: { odd: '"light-dark(x)", serif' } },
+        });
+        expect(theme.cssText).not.toContain("color-scheme");
+    });
+
+    it("ignores light-dark() inside a CSS comment", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff /* light-dark(#fff, #000) */" } },
+        });
+        expect(theme.cssText).not.toContain("color-scheme");
     });
 
     it("stays out of the way when no token uses it", () => {

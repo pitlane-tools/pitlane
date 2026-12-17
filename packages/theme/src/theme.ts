@@ -18,13 +18,14 @@ import type {
     TokenTree,
 } from "./types.ts";
 
+import { functionCalls, mentionedVarNames, replaceVarReferences } from "./css-text.ts";
 import { isTokenSchema } from "./schema.ts";
 import { serializeValue } from "./serialize.ts";
 import {
     assertNoStringReference,
     collectTokens,
     kebabSegment,
-    mentionedVarNames,
+    referenceTarget,
     ThemeError,
 } from "./tokens.ts";
 import { composeSchema } from "./validate.ts";
@@ -71,7 +72,11 @@ export interface ThemeResult<T> {
     readonly token: TokenTree<T>;
     /**
      * Resolves a token reference to its concrete base value, following
-     * references to the end.
+     * references to the end. A reference interpolated into a larger value,
+     * such as a shadow or a `lightDark()` argument, resolves too, and a
+     * `var()` with a fallback resolves to the token it names. A `var()` naming
+     * a custom property this theme does not declare stays as written, fallback
+     * included.
      *
      * @param ref - A token reference minted by this theme
      * @returns The serialized base value
@@ -106,9 +111,15 @@ export interface ThemeResult<T> {
      * a reference into it, and the new path decides the new custom
      * property name, so a projection may also reshape and rename.
      *
+     * A selected token that references another keeps naming that token's
+     * custom property, so the projection must keep the referenced token
+     * under its original path.
+     *
      * @param projection - A callback returning the schema and tokens to keep
      * @returns A new theme
      * @throws ThemeError when the projection holds no `tokens` group
+     * @throws ThemeError when a selected token references a token the
+     * projection drops, or whose path the projection gives a different value
      */
     select<const P extends ThemeInit>(projection: (base: TokenTree<T>) => P): ThemeResult<P>;
 }
@@ -199,14 +210,24 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
     let ctx = referenceContext(byKey);
 
     let declarations = entries.map(entry => [entry.varName, declare(entry, ctx)] as const);
-    let cssText = buildCssText(declarations, modeBlocks(init.modes, byKey, ctx));
+    let declared = new Map(declarations);
+    assertNoReferenceCycles(declared, byVarName);
+    let modes = modeOverrides(init.modes, byKey, ctx);
+    for (let { name, overrides } of modes) {
+        assertNoReferenceCycles(new Map([...declared, ...overrides]), byVarName, name);
+    }
+    let cssText = buildCssText(declarations, modes);
 
     return {
         cssText,
         token: buildAccessor(entries) as TokenTree<T>,
         Theme: createThemeComponent(cssText, init) as ThemeComponent<T>,
         raw(ref) {
-            return resolveRaw(ref, byVarName, byKey, []);
+            let varName = REF_RE.exec(ref)?.[1];
+            if (varName === undefined || !declared.has(varName)) {
+                throw new ThemeError(`"${ref}" was not minted by this theme`);
+            }
+            return resolveRaw(varName, declared);
         },
         extend(patch) {
             let accessor = buildAccessor(entries) as never;
@@ -230,7 +251,7 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
                 ".select(base => ({ schema: { … }, tokens: { … } }))",
             );
             let projected = reroot(next.tokens, byVarName) as Tokens;
-            assertNoDroppedReferences(projected, byVarName);
+            assertReferencesKept(next.tokens, projected, byVarName);
             return compile({
                 schema: next.schema,
                 tokens: projected,
@@ -269,6 +290,35 @@ function declare(entry: Entry, ctx: SerializeContext): string {
 }
 
 /**
+ * A reference cycle has no value: the cascade makes every custom property on
+ * it invalid. A cycle can run through a reference inside a larger value, such
+ * as a `light-dark()` argument, as well as through a whole-value alias. A mode
+ * is checked with its overrides in place of the base values they replace,
+ * because that is what the cascade resolves while the mode applies.
+ */
+function assertNoReferenceCycles(
+    declared: Map<string, string>,
+    byVarName: Map<string, Entry>,
+    mode?: string,
+): void {
+    let acyclic = new Set<string>();
+    let visit = (varName: string, chain: readonly string[]): void => {
+        if (acyclic.has(varName)) return;
+        let start = chain.indexOf(varName);
+        if (start !== -1) {
+            let cycle = [...chain.slice(start), varName].map(name => byVarName.get(name)!.key);
+            let scope = mode === undefined ? "" : ` in mode "${mode}"`;
+            throw new ThemeError(`Reference cycle${scope}: ${cycle.join(" → ")}`);
+        }
+        for (let next of mentionedVarNames(declared.get(varName))) {
+            if (declared.has(next)) visit(next, [...chain, varName]);
+        }
+        acyclic.add(varName);
+    };
+    for (let varName of declared.keys()) visit(varName, []);
+}
+
+/**
  * A schema tree, a patch, a projection, and a mode all carry their token tree
  * under a `tokens` key, and leaving the wrapper off is a plausible mistake:
  * 0.2.0 took a bare document, and the wrapper is what the 0.3.0 migration
@@ -284,21 +334,34 @@ function assertTokensGroup(node: unknown, label: string, example: string): void 
     }
 }
 
-function modeBlocks(
+/** A mode that overrides at least one token, with the declarations it emits. */
+interface ModeOverrides {
+    name: string;
+    mode: ThemeMode<Tokens>;
+    overrides: Array<readonly [string, string]>;
+}
+
+function modeOverrides(
     modes: Record<string, ThemeMode<Tokens>> | undefined,
     byKey: Map<string, Entry>,
     ctx: SerializeContext,
-): string[] {
+): ModeOverrides[] {
     if (modes === undefined) return [];
-    let selectorBlocks: string[] = [];
-    let mediaBlocks: string[] = [];
-
+    let out: ModeOverrides[] = [];
     for (let [name, mode] of Object.entries(modes)) {
         assertTokensGroup(mode, `Mode "${name}"`, `modes: { ${name}: { tokens: { … } } }`);
         let overrides: Array<readonly [string, string]> = [];
         walkMode(mode.tokens, [], name, byKey, ctx, overrides);
-        if (overrides.length === 0) continue;
+        if (overrides.length > 0) out.push({ name, mode, overrides });
+    }
+    return out;
+}
 
+function modeBlocks(modes: readonly ModeOverrides[]): string[] {
+    let selectorBlocks: string[] = [];
+    let mediaBlocks: string[] = [];
+
+    for (let { name, mode, overrides } of modes) {
         if (mode.selector !== undefined) {
             let lines = overrides.map(([varName, value]) => `    ${varName}: ${value};`);
             selectorBlocks.push(`${mode.selector} {\n${lines.join("\n")}\n}`);
@@ -348,52 +411,33 @@ function walkMode(
     }
 }
 
-function resolveRaw(
-    ref: string,
-    byVarName: Map<string, Entry>,
-    byKey: Map<string, Entry>,
-    chain: string[],
-): string {
-    let match = REF_RE.exec(ref);
-    let entry = match === null ? undefined : byVarName.get(match[1]!);
-    if (entry === undefined) {
-        throw new ThemeError(`"${ref}" was not minted by this theme`);
-    }
-    if (chain.includes(entry.key)) {
-        throw new ThemeError(`Reference cycle: ${[...chain, entry.key].join(" → ")}`);
-    }
-    if (entry.kind === "typed" && entry.aliasOf !== undefined) {
-        let target = byKey.get(entry.aliasOf);
-        if (target === undefined) {
-            throw new ThemeError(`"${entry.key}" references unknown token "${entry.aliasOf}"`);
-        }
-        return resolveRaw(`var(${target.varName})`, byVarName, byKey, [...chain, entry.key]);
-    }
-    if (entry.kind === "untyped") return entry.value;
-
-    // Resolve composite sub-values to concrete text too, so `raw` never returns
-    // a value containing a var() indirection.
-    let ctx: SerializeContext = {
-        varRefFor: (key, from, expected) => {
-            let target = byKey.get(key);
-            if (target === undefined) {
-                throw new ThemeError(`"${from}" references unknown token "${key}"`);
-            }
-            void expected;
-            return resolveRaw(`var(${target.varName})`, byVarName, byKey, [...chain, entry.key]);
-        },
-    };
-    let type = entry.kind === "scale" ? ("dimension" as TokenType) : entry.type;
-    return serializeValue(type, entry.value, ctx, entry.key);
+/**
+ * A token's declared CSS with each reference to another of this theme's tokens,
+ * whole or inside a composite, replaced by that token's raw value. A var() this
+ * theme does not declare stays as written, fallback included. Compilation
+ * refused every reference cycle, so the substitution ends.
+ */
+function resolveRaw(varName: string, declared: Map<string, string>): string {
+    return replaceVarReferences(declared.get(varName)!, name =>
+        declared.has(name) ? resolveRaw(name, declared) : undefined,
+    );
 }
 
 /**
- * A projected value may itself be a `var()` reference to a token the projection
- * left behind, which the cascade would resolve to nothing. The reference is
- * detectable because its variable belonged to the theme being projected from.
+ * A projected value may itself mention a `var()` of the theme being projected
+ * from, and it keeps that variable's name. The reference holds only while the
+ * projection declares the variable as the same token: left behind, the cascade
+ * resolves it to nothing, and given another value, it silently points there.
  */
-function assertNoDroppedReferences(tokens: Tokens, sourceByVarName: Map<string, Entry>): void {
-    let kept = new Set<string>();
+function assertReferencesKept(
+    projection: Tokens,
+    projected: Tokens,
+    sourceByVarName: Map<string, Entry>,
+): void {
+    // Each variable the projection declares, and whether it is still the source
+    // token of that name, which needs the projection to reference that token
+    // under its own path.
+    let kept = new Map<string, boolean>();
 
     let walkValues = (node: unknown, path: readonly string[]) => {
         if (typeof node === "object" && node !== null && !Array.isArray(node)) {
@@ -404,25 +448,33 @@ function assertNoDroppedReferences(tokens: Tokens, sourceByVarName: Map<string, 
         // checked as well as a whole-value reference.
         for (let varName of mentionedVarNames(node)) {
             let source = sourceByVarName.get(varName);
-            if (source !== undefined && !kept.has(source.varName)) {
+            if (source === undefined) continue;
+            let same = kept.get(varName);
+            if (same === undefined) {
                 throw new ThemeError(
                     `"${path.join(".")}" references "${source.key}", which the projection dropped`,
+                );
+            }
+            if (!same) {
+                throw new ThemeError(
+                    `"${path.join(".")}" references "${source.key}", which the projection replaced with a different value`,
                 );
             }
         }
     };
 
     // Two passes: the first records which variables the projection still
-    // declares, the second checks every value against that set.
+    // declares, the second checks every value against them.
     let record = (node: unknown, path: readonly string[]) => {
         if (typeof node === "object" && node !== null && !Array.isArray(node)) {
             for (let [key, value] of Object.entries(node)) record(value, [...path, key]);
             return;
         }
-        kept.add(`--${path.map(kebabSegment).join("-")}`);
+        let varName = `--${path.map(kebabSegment).join("-")}`;
+        kept.set(varName, referenceTarget(node) === varName);
     };
-    record(tokens, []);
-    walkValues(tokens, []);
+    record(projection, []);
+    walkValues(projected, []);
 }
 
 function buildAccessor(entries: readonly Entry[]): unknown {
@@ -450,18 +502,24 @@ function scaleLeaf(ref: string): ScaleFn {
 
 function buildCssText(
     declarations: ReadonlyArray<readonly [string, string]>,
-    blocks: readonly string[],
+    modes: readonly ModeOverrides[],
 ): string {
     let lines = declarations.map(([name, value]) => `    ${name}: ${value};`);
     // `light-dark()` resolves against `color-scheme`, and an undeclared
-    // `color-scheme` behaves as light, so a theme using the function would
-    // silently keep its light values on a dark system. Declaring it here is
-    // what makes the function work; an author who wants something narrower
-    // declares their own and wins on source order.
-    if (declarations.some(([, value]) => value.includes("light-dark("))) {
+    // `color-scheme` behaves as light, so a theme using the function, in a
+    // base value or a mode override, would silently keep its light values on a
+    // dark system. Declaring it here is what makes the function work; an
+    // author who wants something narrower declares their own and wins on
+    // source order. The function's name matches in any case, and text inside a
+    // quoted string is not a call.
+    let emitted = [declarations, ...modes.map(({ overrides }) => overrides)];
+    let usesLightDark = emitted.some(list =>
+        list.some(([, value]) => functionCalls(value).some(call => call.name === "light-dark")),
+    );
+    if (usesLightDark) {
         lines.unshift("    color-scheme: light dark;");
     }
-    return [`:root {\n${lines.join("\n")}\n}`, ...blocks].join("\n\n");
+    return [`:root {\n${lines.join("\n")}\n}`, ...modeBlocks(modes)].join("\n\n");
 }
 
 function createThemeComponent<T>(cssText: string, init: T): ThemeComponent<T> {
