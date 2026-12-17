@@ -65,7 +65,9 @@ const GENERATED = /^\d{4,14}_.+\.sql$/;
  * @returns The generated files, ordered by migration id.
  * @throws If `options.from` holds no migrations, or one of them has an empty
  * `up`. Both mean the output directory is about to be wrong, and a migration
- * runner is the worst place to discover that.
+ * runner is the worst place to discover that. Every migration is checked before
+ * anything is written, so a run that throws leaves the output directory as it
+ * was.
  *
  * @example
  * ```ts
@@ -86,17 +88,17 @@ export async function generateD1Migrations(
     if (migrations.length === 0) {
         throw new Error(`[@pitlane/data-table-d1] no migrations found in ${from}`);
     }
+    let empty = migrations.find(migration => migration.up.trim().length === 0);
+    if (empty) {
+        throw new Error(
+            `[@pitlane/data-table-d1] migration ${empty.id}_${empty.name} has an empty \`up\``,
+        );
+    }
 
     await mkdir(to, { recursive: true });
 
     let generated: GeneratedD1Migration[] = [];
     for (let migration of migrations) {
-        if (migration.up.trim().length === 0) {
-            throw new Error(
-                `[@pitlane/data-table-d1] migration ${migration.id}_${migration.name} has an empty \`up\``,
-            );
-        }
-
         let filename = `${migration.id}_${migration.name}.sql`;
         let file = path.join(to, filename);
         await writeFile(file, header(migration.id, migration.name) + migration.up.trimEnd() + "\n");

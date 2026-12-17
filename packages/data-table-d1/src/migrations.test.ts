@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -21,6 +21,15 @@ async function migration(id: string, name: string, up: string): Promise<void> {
     let directory = path.join(from, `${id}_${name}`);
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, "up.sql"), up);
+}
+
+/** Every file in the output directory, by name, with its contents. */
+async function snapshot(): Promise<Record<string, string>> {
+    let files: Record<string, string> = {};
+    for (let entry of (await readdir(to)).sort()) {
+        files[entry] = await readFile(path.join(to, entry), "utf8");
+    }
+    return files;
 }
 
 describe("generateD1Migrations", () => {
@@ -83,5 +92,19 @@ describe("generateD1Migrations", () => {
         await migration("20260101000000", "blank", "   \n");
 
         await expect(generateD1Migrations({ from, to })).rejects.toThrow(/empty `up`/);
+    });
+
+    it("leaves earlier output unchanged when a later migration is empty", async () => {
+        await migration("20260101000000", "first", "create table old_first (id integer);");
+        await migration("20260101000001", "second", "create table second (id integer);");
+        await generateD1Migrations({ from, to });
+        let before = await snapshot();
+
+        await migration("20260101000000", "first", "create table new_first (id integer);");
+        await rm(path.join(from, "20260101000001_second"), { recursive: true });
+        await migration("20260102000000", "empty", "");
+
+        await expect(generateD1Migrations({ from, to })).rejects.toThrow(/empty `up`/);
+        expect(await snapshot()).toEqual(before);
     });
 });
