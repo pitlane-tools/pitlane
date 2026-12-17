@@ -263,7 +263,8 @@ export function Document(handle: Handle<DocumentProps>) {
                         <link href={href} key={href} rel="stylesheet" />
                     ))}
                     <ImportMap value={scriptEntry.importMap} />
-                    <script async src={scriptEntry.href} type="module" />
+                    {/* Never `async`: `run()` hydrates from the whole parsed document. */}
+                    <script src={scriptEntry.href} type="module" />
                     {scriptEntry.preloads.map(href => (
                         <link href={href} key={href} rel="modulepreload" />
                     ))}

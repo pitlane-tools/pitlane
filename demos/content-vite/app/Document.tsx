@@ -24,7 +24,7 @@ export function Document(handle: Handle<DocumentProps>) {
                     ))}
                     {/* Loads the runtime that hydrates every clientEntry component,
                         including the one the MDX post imports. */}
-                    <script async src={href} type="module" />
+                    <script src={href} type="module" />
                     {preloads.map(preload => (
                         <link href={preload} key={preload} rel="modulepreload" />
                     ))}
