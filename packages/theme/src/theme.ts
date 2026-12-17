@@ -25,6 +25,7 @@ import {
     collectTokens,
     kebabSegment,
     mentionedVarNames,
+    replaceVarReferences,
     ThemeError,
 } from "./tokens.ts";
 import { composeSchema } from "./validate.ts";
@@ -71,7 +72,9 @@ export interface ThemeResult<T> {
     readonly token: TokenTree<T>;
     /**
      * Resolves a token reference to its concrete base value, following
-     * references to the end.
+     * references to the end. A reference interpolated into a larger value,
+     * such as a shadow or a `lightDark()` argument, resolves too, so the
+     * result holds no `var()` naming one of this theme's tokens.
      *
      * @param ref - A token reference minted by this theme
      * @returns The serialized base value
@@ -199,7 +202,8 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
     let ctx = referenceContext(byKey);
 
     let declarations = entries.map(entry => [entry.varName, declare(entry, ctx)] as const);
-    assertNoReferenceCycles(new Map(declarations), byVarName);
+    let declared = new Map(declarations);
+    assertNoReferenceCycles(declared, byVarName);
     let cssText = buildCssText(declarations, modeBlocks(init.modes, byKey, ctx));
 
     return {
@@ -207,7 +211,11 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
         token: buildAccessor(entries) as TokenTree<T>,
         Theme: createThemeComponent(cssText, init) as ThemeComponent<T>,
         raw(ref) {
-            return resolveRaw(ref, byVarName, byKey);
+            let varName = REF_RE.exec(ref)?.[1];
+            if (varName === undefined || !declared.has(varName)) {
+                throw new ThemeError(`"${ref}" was not minted by this theme`);
+            }
+            return resolveRaw(varName, declared);
         },
         extend(patch) {
             let accessor = buildAccessor(entries) as never;
@@ -374,36 +382,16 @@ function walkMode(
     }
 }
 
-function resolveRaw(ref: string, byVarName: Map<string, Entry>, byKey: Map<string, Entry>): string {
-    let match = REF_RE.exec(ref);
-    let entry = match === null ? undefined : byVarName.get(match[1]!);
-    if (entry === undefined) {
-        throw new ThemeError(`"${ref}" was not minted by this theme`);
-    }
-    // Compilation refused every reference cycle, so following references ends.
-    if (entry.kind === "typed" && entry.aliasOf !== undefined) {
-        let target = byKey.get(entry.aliasOf);
-        if (target === undefined) {
-            throw new ThemeError(`"${entry.key}" references unknown token "${entry.aliasOf}"`);
-        }
-        return resolveRaw(`var(${target.varName})`, byVarName, byKey);
-    }
-    if (entry.kind === "untyped") return entry.value;
-
-    // Resolve composite sub-values to concrete text too, so `raw` never returns
-    // a value containing a var() indirection.
-    let ctx: SerializeContext = {
-        varRefFor: (key, from, expected) => {
-            let target = byKey.get(key);
-            if (target === undefined) {
-                throw new ThemeError(`"${from}" references unknown token "${key}"`);
-            }
-            void expected;
-            return resolveRaw(`var(${target.varName})`, byVarName, byKey);
-        },
-    };
-    let type = entry.kind === "scale" ? ("dimension" as TokenType) : entry.type;
-    return serializeValue(type, entry.value, ctx, entry.key);
+/**
+ * A token's declared CSS with each reference to another of this theme's tokens,
+ * whole or inside a composite, replaced by that token's raw value. A var() this
+ * theme does not declare stays as written. Compilation refused every reference
+ * cycle, so the substitution ends.
+ */
+function resolveRaw(varName: string, declared: Map<string, string>): string {
+    return replaceVarReferences(declared.get(varName)!, name =>
+        declared.has(name) ? resolveRaw(name, declared) : undefined,
+    );
 }
 
 /**

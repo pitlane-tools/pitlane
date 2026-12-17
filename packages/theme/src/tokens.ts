@@ -132,6 +132,20 @@ export function mentionedVarNames(value: unknown): string[] {
 }
 
 /**
+ * Replaces every `var()` a value mentions, the same ones
+ * {@link mentionedVarNames} finds, with what `resolve` returns for its
+ * variable. A `var()` that `resolve` returns `undefined` for stays as written.
+ *
+ * @internal
+ */
+export function replaceVarReferences(
+    value: string,
+    resolve: (varName: string) => string | undefined,
+): string {
+    return value.replace(EMBEDDED_VAR_RE, (text, varName: string) => resolve(varName) ?? text);
+}
+
+/**
  * Kebab-cases one path segment for a CSS variable name. Throws when
  * the segment reduces to an empty identifier.
  *

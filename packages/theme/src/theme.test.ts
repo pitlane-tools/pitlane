@@ -249,7 +249,7 @@ describe("raw", () => {
 
     it("resolves a reference inside a composite", () => {
         expect(theme.raw(theme.token.motion.press)).toBe(
-            "var(--motion-fast) cubic-bezier(0.25, 0.1, 0.25, 1) 0s",
+            "150ms cubic-bezier(0.25, 0.1, 0.25, 1) 0s",
         );
     });
 
