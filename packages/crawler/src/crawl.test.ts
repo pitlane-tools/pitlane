@@ -104,8 +104,13 @@ describe("crawl(router)", () => {
         "/x/%2E.",
         "/a\\..\\..\\x",
         "/a\\b",
+        "/a\nb",
+        "/a\tb",
+        "/a\u0000b",
+        "/a\u0001b",
+        "/a\u007fb",
     ])(
-        "rejects the starting path %s, which could escape the root or name another page, before fetching anything",
+        "rejects the starting path %j, which could escape the root or name another page, before fetching anything",
         async pathname => {
             let fetches = 0;
             let target = {
@@ -809,6 +814,28 @@ describe("crawl(router)", () => {
             expect(target.requested.toSorted()).toEqual(["/", "/c%23", "/d%3F", "/e%25"]);
         });
 
+        it("keeps an escaped control character encoded, so the page it names is the one requested", async () => {
+            let hrefs = ["/a%00b", "/a%09b", "/a%0Ab", "/a%0Db", "/a%1Fb", "/a%7Fb"];
+            let target = linksAt("/", hrefs);
+
+            expect(await crawled(target)).toEqual([
+                ["/", "/index.html"],
+                ...hrefs.map(href => [href, `${href}/index.html`]),
+            ]);
+            expect(target.requested.toSorted()).toEqual(["/", ...hrefs]);
+        });
+
+        it("fetches a path that ends in an escaped space as the path it yields", async () => {
+            let target = linksAt("/", ["/a%20"]);
+
+            expect(await crawled(target, { paths: ["/", "/b%20"] })).toEqual([
+                ["/", "/index.html"],
+                ["/a ", "/a /index.html"],
+                ["/b ", "/b /index.html"],
+            ]);
+            expect(target.requested.toSorted()).toEqual(["/", "/a%20", "/b%20"]);
+        });
+
         it("skips a link that resolves to another origin", async () => {
             expect(
                 await crawled(linksAt("/", ["/\\evil.example/x", "HTTP://example.com/y"])),
@@ -854,6 +881,83 @@ describe("crawl(router)", () => {
                         expect(path.win32.join("C:\\out", relative)).toMatch(/^C:\\out\\/);
                     }
                 }),
+                { seed: 5, numRuns: 300 },
+            );
+        });
+
+        it("fetches the page it yields, for a starting path and every link it follows", async () => {
+            let segment = fc.constantFrom(
+                "",
+                "page",
+                " ",
+                "a ",
+                "%20",
+                "a%20",
+                "\n",
+                "a\tb",
+                "\u0001",
+                "\u007f",
+                "%00",
+                "%09",
+                "%0A",
+                "%0d",
+                "%1F",
+                "%7F",
+                "%2F",
+                "%23",
+                "%3F",
+                "%25",
+                "über",
+                "%C3%BC",
+            );
+            let pathname = fc
+                .array(segment, { minLength: 1, maxLength: 4 })
+                .map(segments => `/${segments.join("/")}`);
+            // Every segment fully decoded, so two spellings of one path match.
+            let decoded = (pathname: string) =>
+                pathname.split("/").map(segment => {
+                    try {
+                        return decodeURIComponent(segment);
+                    } catch {
+                        return segment;
+                    }
+                });
+
+            await fc.assert(
+                fc.asyncProperty(
+                    pathname,
+                    fc.array(pathname, { maxLength: 4 }),
+                    async (start, hrefs) => {
+                        let links = hrefs.map(href => `<a href="${href}">link</a>`).join("");
+                        let target: CrawlTarget = {
+                            fetch: request =>
+                                new Response(links, {
+                                    headers: {
+                                        "Content-Type": "text/html",
+                                        "X-Requested": new URL(request.url).pathname,
+                                    },
+                                }),
+                        };
+
+                        let fetched: [requested: string, yielded: string][] = [];
+                        try {
+                            for await (let { pathname, response } of crawl(target, {
+                                paths: [start],
+                            })) {
+                                fetched.push([response.headers.get("X-Requested")!, pathname]);
+                            }
+                        } catch (error) {
+                            // A starting path the crawl rejects fetches nothing.
+                            expect(error).toBeInstanceOf(TypeError);
+                            expect((error as TypeError).message).toMatch(/^crawl\(\): every path/);
+                            return;
+                        }
+
+                        for (let [requested, yielded] of fetched) {
+                            expect(decoded(requested)).toEqual(decoded(yielded));
+                        }
+                    },
+                ),
                 { seed: 5, numRuns: 300 },
             );
         });

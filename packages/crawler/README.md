@@ -49,7 +49,7 @@ A redirect yields nothing: there is no document to write, and the app still answ
 
 | Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `paths` | `string[]` | `["/"]` | Where to start. Each path starts with `/` and has no query string, fragment, backslash, or dot segment, however it is spelled; any other path throws before the first request. Percent-escapes are fine: `/caf%C3%A9` is crawled as `/café`. |
+| `paths` | `string[]` | `["/"]` | Where to start. Each path starts with `/` and has no query string, fragment, backslash, control character, or dot segment, however it is spelled; any other path throws before the first request. Percent-escapes are fine: `/caf%C3%A9` is crawled as `/café`. |
 | `spider` | `boolean` | `true` | Follow `<a href>` and `<link rel="alternate">` to find more paths. |
 | `assets` | `boolean` | `true` | Queue the `<link href>`, `<script src>`, and `<img src>` each page references. Turn it off when a bundler already emitted those files. |
 | `concurrency` | `number` | `1` | How many paths to fetch at once. Must be a positive integer; anything else throws before the first request. |
@@ -60,7 +60,7 @@ The first argument is anything with a `fetch(request: Request)` method: a `creat
 
 ### How a followed link resolves
 
-A followed link resolves against the page it appears on, the way a browser resolves it. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or NUL stays escaped, because decoding it would change which path is meant.
+A followed link resolves against the page it appears on, the way a browser resolves it. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped, because decoding it would change which path is meant.
 
 ### What spidering skips
 
