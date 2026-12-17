@@ -200,6 +200,18 @@ describe("proposal 0005: createAssetResolver over a build manifest", () => {
         }
     });
 
+    it("looks up an asset as a script when only a directory or an inner suffix reads .css", async () => {
+        for (let key of ["app/theme.css/image.svg", "app/theme.css.ts"]) {
+            let resolver = createAssetResolver(
+                buildManifest({ assets: { [key]: "/assets/emitted-abc" } }),
+            );
+
+            await expect(resolver.getPreloads(key)).rejects.toThrow(
+                `assets.getPreloads("${key}") found no module "${key}" in the "client" environment's graph.`,
+            );
+        }
+    });
+
     it("preloads every stylesheet language Vite compiles by its source key, whatever its URL", async () => {
         let stylesheetKey = fc
             .tuple(
