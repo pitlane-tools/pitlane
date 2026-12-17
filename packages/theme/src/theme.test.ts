@@ -731,6 +731,28 @@ describe("color-scheme", () => {
         expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
     });
 
+    it("sees light-dark() written in uppercase in a mode", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff" } },
+            modes: {
+                contrast: {
+                    media: "(prefers-contrast: more)",
+                    tokens: { color: { page: "LIGHT-DARK(#fff, #000)" } },
+                },
+            },
+        });
+        expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
+    });
+
+    it("ignores light-dark() text inside a quoted string", () => {
+        let theme = createTheme({
+            schema: { font: s.font.family() },
+            tokens: { font: { odd: '"light-dark(x)", serif' } },
+        });
+        expect(theme.cssText).not.toContain("color-scheme");
+    });
+
     it("stays out of the way when no token uses it", () => {
         expect(themed().cssText).not.toContain("color-scheme");
     });

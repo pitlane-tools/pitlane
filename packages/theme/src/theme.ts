@@ -18,7 +18,7 @@ import type {
     TokenTree,
 } from "./types.ts";
 
-import { mentionedVarNames, replaceVarReferences } from "./css-text.ts";
+import { functionCalls, mentionedVarNames, replaceVarReferences } from "./css-text.ts";
 import { isTokenSchema } from "./schema.ts";
 import { serializeValue } from "./serialize.ts";
 import {
@@ -510,9 +510,13 @@ function buildCssText(
     // base value or a mode override, would silently keep its light values on a
     // dark system. Declaring it here is what makes the function work; an
     // author who wants something narrower declares their own and wins on
-    // source order.
+    // source order. The function's name matches in any case, and text inside a
+    // quoted string is not a call.
     let emitted = [declarations, ...modes.map(({ overrides }) => overrides)];
-    if (emitted.some(list => list.some(([, value]) => value.includes("light-dark(")))) {
+    let usesLightDark = emitted.some(list =>
+        list.some(([, value]) => functionCalls(value).some(call => call.name === "light-dark")),
+    );
+    if (usesLightDark) {
         lines.unshift("    color-scheme: light dark;");
     }
     return [`:root {\n${lines.join("\n")}\n}`, ...modeBlocks(modes)].join("\n\n");
