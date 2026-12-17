@@ -15,6 +15,7 @@ import { childSchema, selfSchema, TAG } from "./schema.ts";
  * | Reference type mismatch | `"color.bg" references "space.md" of type "dimension" where "color" is required` |
  * | Reference to an untyped token | `"color.bg" references untyped token "animate.spin"` |
  * | Reference cycle | `Reference cycle: color.a → color.b → color.a` |
+ * | Reference cycle a mode override closes | `Reference cycle in mode "dark": color.a → color.b → color.a` |
  * | Variable collision | `Tokens "a.b" and "a-b" both produce the CSS variable --a-b` |
  * | Reserved characters | `Token or group name "a.b" contains characters reserved by references (".", "{", "}")` |
  * | Empty identifier | `Token path segment "!!" produces an empty CSS identifier` |

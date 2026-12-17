@@ -523,6 +523,16 @@ describe("validation", () => {
         ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
     });
 
+    it("throws for a reference cycle that a mode override closes, naming the mode", () => {
+        expect(() =>
+            createTheme({
+                schema: { color: s.color() },
+                tokens: { color: { a: "#fff", b: "var(--color-a)" } },
+                modes: { dark: { tokens: { color: { a: "var(--color-b)" } } } },
+            }),
+        ).toThrow(new ThemeError('Reference cycle in mode "dark": color.a → color.b → color.a'));
+    });
+
     it("throws for a name containing a reserved character", () => {
         expect(() =>
             createTheme({ schema: { color: s.color() }, tokens: { color: { "a.b": "#fff" } } }),

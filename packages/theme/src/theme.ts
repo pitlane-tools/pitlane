@@ -211,7 +211,11 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
     let declarations = entries.map(entry => [entry.varName, declare(entry, ctx)] as const);
     let declared = new Map(declarations);
     assertNoReferenceCycles(declared, byVarName);
-    let cssText = buildCssText(declarations, modeOverrides(init.modes, byKey, ctx));
+    let modes = modeOverrides(init.modes, byKey, ctx);
+    for (let { name, overrides } of modes) {
+        assertNoReferenceCycles(new Map([...declared, ...overrides]), byVarName, name);
+    }
+    let cssText = buildCssText(declarations, modes);
 
     return {
         cssText,
@@ -287,11 +291,14 @@ function declare(entry: Entry, ctx: SerializeContext): string {
 /**
  * A reference cycle has no value: the cascade makes every custom property on
  * it invalid. A cycle can run through a reference inside a larger value, such
- * as a `light-dark()` argument, as well as through a whole-value alias.
+ * as a `light-dark()` argument, as well as through a whole-value alias. A mode
+ * is checked with its overrides in place of the base values they replace,
+ * because that is what the cascade resolves while the mode applies.
  */
 function assertNoReferenceCycles(
     declared: Map<string, string>,
     byVarName: Map<string, Entry>,
+    mode?: string,
 ): void {
     let acyclic = new Set<string>();
     let visit = (varName: string, chain: readonly string[]): void => {
@@ -299,7 +306,8 @@ function assertNoReferenceCycles(
         let start = chain.indexOf(varName);
         if (start !== -1) {
             let cycle = [...chain.slice(start), varName].map(name => byVarName.get(name)!.key);
-            throw new ThemeError(`Reference cycle: ${cycle.join(" → ")}`);
+            let scope = mode === undefined ? "" : ` in mode "${mode}"`;
+            throw new ThemeError(`Reference cycle${scope}: ${cycle.join(" → ")}`);
         }
         for (let next of mentionedVarNames(declared.get(varName))) {
             if (declared.has(next)) visit(next, [...chain, varName]);
