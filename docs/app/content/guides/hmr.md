@@ -163,7 +163,7 @@ To serve no browser JavaScript in production and still revalidate in dev, keep t
 
 ```tsx
 {
-    import.meta.env.DEV && <script async src={scriptEntry.href} type="module" />;
+    import.meta.env.DEV && <script src={scriptEntry.href} type="module" />;
 }
 ```
 
