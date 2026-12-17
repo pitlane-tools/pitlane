@@ -16,7 +16,11 @@ export { ASSETS_MANIFEST_FILE } from "./vite/state.ts";
 export interface AssetsPluginOptions {
     /** Extra source keys to make available as client entries or assets. */
     include?: string[];
-    /** Server environments whose module graphs provide metadata. Defaults to `["ssr"]`. */
+    /**
+     * Server environments whose module graphs provide metadata. Defaults to
+     * `["ssr"]`. A build fails when one of them does not exist, and Vite
+     * creates no `ssr` environment for a build unless the config declares one.
+     */
     serverEnvironments?: string[];
     /** Override Vite's native setting. With neither setting present, maps are disabled. */
     chunkImportMap?: boolean;

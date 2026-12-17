@@ -560,6 +560,27 @@ export const stylesheets = await assets.getStylesheets("app/entry.ts");`,
         );
     });
 
+    it("explains how to add a missing server environment before building anything", async () => {
+        let root = await fixture();
+        let standalone = await createBuilder({
+            root,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [assets()],
+        });
+        await expect(standalone.buildApp()).rejects.toThrow(
+            '[assets] assets() needs a server environment to build, and this build has no "ssr" environment. ' +
+                'Configure it with your server entry as its build input, such as environments: { ssr: { build: { rolldownOptions: { input: "app/entry.server.ts" } } } }, ' +
+                "or name the environments your server builds in with assets({ serverEnvironments }) from @pitlane/assets/vite-plugin.",
+        );
+
+        let partial = await createBuilder(config(root, { serverEnvironments: ["ssr", "edge"] }));
+        await expect(partial.buildApp()).rejects.toThrow(
+            'this build has no "edge" environment. Configure it with your server entry as its build input, such as environments: { edge: {',
+        );
+        await expect(readdir(join(root, "dist"))).rejects.toThrow("ENOENT");
+    });
+
     it("refuses a client build that runs before the server environments", async () => {
         let root = await fixture();
         let builder = await createBuilder(config(root));

@@ -9,6 +9,7 @@ import type { CapturedOutput } from "./output.ts";
 import type { AssetPluginState } from "./state.ts";
 
 import { createAssetManifest } from "../build.ts";
+import { assetsSpecifier, quotedList } from "../specifier.ts";
 import { inputPath, sourceKey } from "./entries.ts";
 import { captureImportMap, captureOutput, publicFile } from "./output.ts";
 import { literalInputs } from "./resolver-usage.ts";
@@ -102,6 +103,15 @@ async function publishLinkedFiles(
         await mkdir(dirname(destination), { recursive: true });
         await writeFile(destination, asset.source);
     }
+}
+
+/** The build has no environment for a configured server environment, such as a standalone app's absent `ssr`. */
+function missingServerEnvironmentError(missing: string[]): Error {
+    return new Error(
+        `[assets] assets() needs a server environment to build, and this build has no ${quotedList(missing, "disjunction")} environment. ` +
+            `Configure ${missing.length === 1 ? "it" : "each"} with your server entry as its build input, such as environments: { ${missing[0]}: { build: { rolldownOptions: { input: "app/entry.server.ts" } } } }, ` +
+            `or name the environments your server builds in with assets({ serverEnvironments }) from ${assetsSpecifier("vite-plugin")}.`,
+    );
 }
 
 function importMapFileName(config: ResolvedConfig): string {
@@ -247,11 +257,10 @@ export function assetBuild(state: AssetPluginState): Plugin {
                     if (environment.isBuilt) return;
                     return build(environment);
                 }) as typeof builder.build;
+                let missing = state.serverEnvironments.filter(name => !builder.environments[name]);
+                if (missing.length) throw missingServerEnvironmentError(missing);
                 for (let name of state.serverEnvironments) {
-                    let environment = builder.environments[name];
-                    if (!environment)
-                        throw new Error(`[assets] Unknown server environment: ${name}`);
-                    await builder.build(environment);
+                    await builder.build(builder.environments[name]!);
                 }
                 await builder.build(builder.environments.client);
             },

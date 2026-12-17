@@ -14,7 +14,7 @@
     "dependencies": {
         "@lit-labs/ssr": "4.1.0",
         "@lit-labs/ssr-client": "1.1.8",
-        "@pitlane/assets": "^0.1.0",
+        "@pitlane/assets": "^0.2.0",
         "@remix-run/fetch-router": "1.0.0",
         "@remix-run/html-template": "1.0.0",
         "@remix-run/node-fetch-server": "1.0.0",

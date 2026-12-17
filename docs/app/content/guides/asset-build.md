@@ -79,7 +79,7 @@ Each environment has:
 | --- | --- |
 | `chunks` | Every emitted JavaScript chunk, keyed by an identity you choose. Keys only need to be unique within the environment |
 | `entries` | Browser-entry source keys mapped to chunk identities. Only the client environment has entries |
-| `assets` | Source keys mapped to emitted non-script files, such as a stylesheet entry or an image |
+| `assets` | Source keys mapped to emitted non-script files, such as a stylesheet entry or an image. An entry is a stylesheet, which [`getPreloads`](/guides/assets#getpreloads) returns, when its key ends in a stylesheet extension such as `.css` or `.scss`, or when its file ends in `.css` |
 
 Each chunk has:
 
