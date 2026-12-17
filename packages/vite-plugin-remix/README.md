@@ -14,7 +14,7 @@ vp add -D @pitlane/vite-plugin-remix
 vp add @pitlane/assets
 ```
 
-`@pitlane/assets` goes in `dependencies` because `app/assets.ts` imports its resolver at runtime. Requires `remix@^3.0.0` and `vite@>=8.1` as peers, on Node `^20.19.0 || >=22.12.0`. [Compatibility](#compatibility) lists the versions this release was tested against, and the [starter templates](https://github.com/pitlane-tools/templates) are complete example projects.
+`@pitlane/assets` goes in `dependencies` because `app/assets.ts` imports its resolver at runtime. Requires `remix@^3.0.0` and `vite@>=8.1` as peers, on Node `>=24.3.0`. [Compatibility](#compatibility) lists the versions this release was tested against, and the [starter templates](https://github.com/pitlane-tools/templates) are complete example projects.
 
 This package was published as `@pitlane/dev` through 0.7. The [upgrade table](https://pitlane.tools/guides/vite-plugin#upgrading-from-pitlanedev) lists every change.
 
@@ -419,7 +419,7 @@ dist/
 | `remix`     | 3.3.0                  |
 | Node        | 26 (CI)                |
 
-Each `@pitlane/vite-plugin-remix` release records the exact Remix version it was verified against. The supported Node range is `^20.19.0 || >=22.12.0`. The transform runs identically on generic Vite and Vite+.
+Each `@pitlane/vite-plugin-remix` release records the exact Remix version it was verified against. The supported Node range is `>=24.3.0`, which Remix 3 itself requires. The transform runs identically on generic Vite and Vite+.
 
 ### Troubleshooting
 
