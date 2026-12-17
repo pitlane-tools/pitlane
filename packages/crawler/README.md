@@ -31,7 +31,7 @@ vp add @pitlane/crawler
 
 Requires `remix@^3.0.0` as a peer.
 
-The [`remix()` Vite plugin](https://pitlane.tools/package/dev/) already depends on this package and runs it for `remix({ prerender })`, so a prerendered Vite app needs no direct install. The [prerendering guide](https://pitlane.tools/guides/prerendering) covers that path.
+The [`remix()` Vite plugin](https://pitlane.tools/guides/vite-plugin) already depends on this package and runs it for `remix({ prerender })`, so a prerendered Vite app needs no direct install. The [prerendering guide](https://pitlane.tools/guides/prerendering) covers that path.
 
 Install it directly for the other uses of a walk: static exports, sitemaps, link checks, render smoke tests. Those are in the [crawling guide](https://pitlane.tools/guides/crawler).
 
