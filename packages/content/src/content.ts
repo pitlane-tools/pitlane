@@ -241,8 +241,11 @@ function liveCollection(name: string, schema: StandardSchemaV1, loader: LiveLoad
     return {
         async getCollection(filter?: (entry: Entry<unknown>) => unknown) {
             let live = await ask(() => loader.loadCollection());
-            let entries = await Promise.all(live.map(validate));
-            return present(name, entries, filter);
+            // Through a store for the duplicate check cached collections make:
+            // two entries with one id leave one of them unreachable by `getEntry`.
+            let store = collectionStore(name);
+            for (let entry of await Promise.all(live.map(validate))) store.set(entry);
+            return present(name, [...store.entries.values()], filter);
         },
         async getEntry(id: string | { id: string }) {
             let key = typeof id === "string" ? id : id.id;

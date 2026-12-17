@@ -268,6 +268,23 @@ describe("a LiveLoader collection", () => {
         expect(await content.blog.getEntry("missing")).toBeUndefined();
     });
 
+    it("rejects a read that returns one id twice, naming the collection and the id", async () => {
+        let content = createContent(c => ({
+            blog: c.collection({
+                loader: liveLoader([
+                    { id: "a", data: { title: "one" } },
+                    { id: "a", data: { title: "two" } },
+                ]),
+                schema: title,
+            }),
+        }));
+
+        let error = await failure(content.blog.getCollection());
+
+        expect(error).toBeInstanceOf(ContentError);
+        expect(error.message).toBe('Duplicate entry id "a" in collection "blog".');
+    });
+
     it("names the collection when loadCollection throws before returning a promise", async () => {
         let content = createContent(c => ({
             blog: c.collection({

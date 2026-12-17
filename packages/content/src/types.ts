@@ -239,7 +239,10 @@ export interface ContentLoader {
  */
 export interface LiveLoader<Data = Record<string, unknown>> {
     name: string;
-    /** Every entry the source holds, unvalidated; called on every `getCollection`. */
+    /**
+     * Every entry the source holds, unvalidated; called on every `getCollection`.
+     * An id returned twice rejects that read rather than returning both entries.
+     */
     loadCollection(): Promise<LiveEntry<Data>[]>;
     /** The entry with this id, or `undefined` when the source has none; called on every `getEntry`. */
     loadEntry(id: string): Promise<LiveEntry<Data> | undefined>;
