@@ -94,6 +94,8 @@ vp build    # production build
 vp preview  # serve the production build via the pitlane/vite-plugin-remix preview
 ```
 
+Started from the template? Its guest book reads PostgreSQL through `DATABASE_URL`, so run `vp run dev` instead of `vp dev`. That task starts a project-local [PGlite](https://pglite.dev) database and applies the migrations. It then starts the dev server with `DATABASE_URL` pointing at that database. Plain `vp dev` and `vp preview` get no database from the template, so every request fails until you set `DATABASE_URL` to a PostgreSQL server yourself. The [template's README](https://github.com/pitlane-tools/templates/tree/main/netlify#database) covers its other database tasks.
+
 Running under the Netlify CLI instead? `netlify dev` configures the environment itself and the Vite plugin steps aside automatically.
 
 ## Deploy with the CLI
