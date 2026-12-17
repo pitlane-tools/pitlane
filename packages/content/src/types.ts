@@ -83,7 +83,19 @@ export interface ChainableSchema<Input, Output> {
         readonly types?: { readonly input: Input; readonly output: Output } | undefined;
     };
     "~run": (value: unknown, context: RunContext) => StandardSchemaResult<Output>;
+    /**
+     * Runs `checks` in order on the validated output and fails with an issue
+     * for the first one that rejects it: the check's `message`, or
+     * `"Check failed"`, passed through the parse's `errorMap` when the check
+     * has a `code`. Behaves as `remix/data-schema`'s own `pipe` does.
+     */
     pipe: (...checks: SchemaCheck<Output>[]) => ChainableSchema<Input, Output>;
+    /**
+     * Runs `predicate` on the validated output and fails with an issue when it
+     * returns `false`: `message` when given, otherwise `"Refinement failed"`
+     * passed through the parse's `errorMap` with code `refine.failed`. Behaves
+     * as `remix/data-schema`'s own `refine` does.
+     */
     refine: (
         predicate: (value: Output) => boolean,
         message?: string,
