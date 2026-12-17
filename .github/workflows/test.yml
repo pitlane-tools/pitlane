@@ -180,10 +180,12 @@ jobs:
     platforms:
         name: ${{ matrix.pkg }} (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
-        # A suite finishes in about two minutes, so a run still going after
-        # fifteen is hung. This caps runner time only: GitHub does not count the
-        # wait for a runner, so a job no runner picks up still sits queued.
-        timeout-minutes: 15
+        # A suite takes about two minutes on a runner. GitHub can mark a macOS
+        # job started while it still waits for hosted capacity (started_at equal
+        # to created_at, no runner name) and counts this limit from then, so it
+        # also ends a job no runner ever picks up instead of leaving it queued.
+        # Thirty minutes leaves room for an ordinary wait for a macOS slot.
+        timeout-minutes: 30
         defaults:
             run:
                 shell: bash
