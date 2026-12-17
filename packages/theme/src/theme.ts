@@ -18,15 +18,14 @@ import type {
     TokenTree,
 } from "./types.ts";
 
+import { mentionedVarNames, replaceVarReferences } from "./css-text.ts";
 import { isTokenSchema } from "./schema.ts";
 import { serializeValue } from "./serialize.ts";
 import {
     assertNoStringReference,
     collectTokens,
     kebabSegment,
-    mentionedVarNames,
     referenceTarget,
-    replaceVarReferences,
     ThemeError,
 } from "./tokens.ts";
 import { composeSchema } from "./validate.ts";
@@ -74,8 +73,10 @@ export interface ThemeResult<T> {
     /**
      * Resolves a token reference to its concrete base value, following
      * references to the end. A reference interpolated into a larger value,
-     * such as a shadow or a `lightDark()` argument, resolves too, so the
-     * result holds no `var()` naming one of this theme's tokens.
+     * such as a shadow or a `lightDark()` argument, resolves too, and a
+     * `var()` with a fallback resolves to the token it names. A `var()` naming
+     * a custom property this theme does not declare stays as written, fallback
+     * included.
      *
      * @param ref - A token reference minted by this theme
      * @returns The serialized base value
@@ -413,8 +414,8 @@ function walkMode(
 /**
  * A token's declared CSS with each reference to another of this theme's tokens,
  * whole or inside a composite, replaced by that token's raw value. A var() this
- * theme does not declare stays as written. Compilation refused every reference
- * cycle, so the substitution ends.
+ * theme does not declare stays as written, fallback included. Compilation
+ * refused every reference cycle, so the substitution ends.
  */
 function resolveRaw(varName: string, declared: Map<string, string>): string {
     return replaceVarReferences(declared.get(varName)!, name =>

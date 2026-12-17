@@ -253,6 +253,31 @@ describe("raw", () => {
         );
     });
 
+    it("resolves a reference written with a fallback, extra spaces, or in uppercase", () => {
+        let spelled = createTheme({
+            schema: { color: s.color(), shadow: s.shadow() },
+            tokens: {
+                color: { white: "#fff" },
+                shadow: {
+                    fallback: "0 1px 2px var(--color-white, rgb(0 0 0 / 0.5))",
+                    spaced: "0 1px 2px var( --color-white )",
+                    upper: "0 1px 2px VAR(--color-white)",
+                },
+            },
+        });
+        expect(spelled.raw(spelled.token.shadow.fallback)).toBe("0 1px 2px #fff");
+        expect(spelled.raw(spelled.token.shadow.spaced)).toBe("0 1px 2px #fff");
+        expect(spelled.raw(spelled.token.shadow.upper)).toBe("0 1px 2px #fff");
+    });
+
+    it("leaves a var() this theme does not declare as written, fallback included", () => {
+        let hosted = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { white: "#fff", page: "var(--host-page, var(--color-white))" } },
+        });
+        expect(hosted.raw(hosted.token.color.page)).toBe("var(--host-page, var(--color-white))");
+    });
+
     it("throws for a reference it did not mint", () => {
         expect(() => theme.raw("var(--nope)" as never)).toThrow(ThemeError);
     });
@@ -346,6 +371,24 @@ describe("select", () => {
                 tokens: { color: { surface: t.color.surface } },
             })),
         ).toThrow(/references "color.white", which the projection dropped/);
+    });
+
+    it("fails when a reference written with a fallback would be rebound", () => {
+        let source = createTheme({
+            schema: { color: s.color(), accent: s.color() },
+            tokens: {
+                color: { white: "#fff", page: "var(--color-white, red)" },
+                accent: { red: "#f00" },
+            },
+        });
+        expect(() =>
+            source.select(base => ({
+                schema: { color: s.color() },
+                tokens: { color: { white: base.accent.red, page: base.color.page } },
+            })),
+        ).toThrow(
+            '"color.page" references "color.white", which the projection replaced with a different value',
+        );
     });
 
     it("fails when the projection gives a selected reference's target name to another value", () => {
@@ -520,6 +563,15 @@ describe("validation", () => {
         }).extend(base => ({ tokens: { color: { b: lightDark(base.color.a, "#000") } } }));
         expect(() =>
             theme.extend(base => ({ tokens: { color: { a: lightDark(base.color.b, "#fff") } } })),
+        ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
+    });
+
+    it("throws for a reference cycle written with fallbacks", () => {
+        expect(() =>
+            createTheme({
+                schema: { color: s.color() },
+                tokens: { color: { a: "var(--color-b, red)", b: "var(--color-a, blue)" } },
+            }),
         ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
     });
 

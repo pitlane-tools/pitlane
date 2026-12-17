@@ -87,7 +87,6 @@ export interface UntypedEntry {
 export type Entry = ScaleEntry | TypedEntry | UntypedEntry;
 
 const VAR_RE = /^var\((--[a-z0-9-]+)\)$/;
-const EMBEDDED_VAR_RE = /var\((--[a-z0-9-]+)\)/g;
 
 /**
  * Rejects a value carrying a `{path.to.token}` reference. Braces are never
@@ -120,32 +119,6 @@ export function referenceTarget(value: unknown): string | null {
     if (typeof value !== "string") return null;
     let match = VAR_RE.exec(value);
     return match ? match[1]! : null;
-}
-
-/**
- * Every `var()` a value mentions, including inside a larger string. A composite
- * is authored as CSS text, so a reference interpolated into a shadow or a
- * transition shows up here rather than as the whole value.
- *
- * @internal
- */
-export function mentionedVarNames(value: unknown): string[] {
-    if (typeof value !== "string" || !value.includes("var(")) return [];
-    return [...value.matchAll(EMBEDDED_VAR_RE)].map(match => match[1]!);
-}
-
-/**
- * Replaces every `var()` a value mentions, the same ones
- * {@link mentionedVarNames} finds, with what `resolve` returns for its
- * variable. A `var()` that `resolve` returns `undefined` for stays as written.
- *
- * @internal
- */
-export function replaceVarReferences(
-    value: string,
-    resolve: (varName: string) => string | undefined,
-): string {
-    return value.replace(EMBEDDED_VAR_RE, (text, varName: string) => resolve(varName) ?? text);
 }
 
 /**
