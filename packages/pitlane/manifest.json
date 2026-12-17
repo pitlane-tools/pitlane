@@ -1,5 +1,5 @@
 {
-    "_comment": "Each pitlane/* subpath and the @pitlane/* export it re-exports. Naming rules: decisions/0003-umbrella-package.md. Run `vp run generate` after editing.",
+    "_comment": "Each pitlane/* subpath and the @pitlane/* export it re-exports. Naming rules: decisions/0003-umbrella-package.md. Run `mise run pitlane:generate` after editing.",
     "pitlane/assets": "@pitlane/assets",
     "pitlane/assets/build": "@pitlane/assets/build",
     "pitlane/assets/manifest": "@pitlane/assets/manifest",

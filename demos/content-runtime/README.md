@@ -11,7 +11,7 @@ No build step, no `contentLayer()`, no `vite-plugin-satteri`, no Vite. The serve
 
 `start` is that server and nothing else: the asset server minifies and fingerprints, and no watcher, channel, or instrumentation is constructed.
 
-`dev` puts `hmr.ts` in front of it. That process supervises the server, applies an accepted module change in place, restarts it when a change is not accepted, and holds requests until the new generation answers. `remix/component-hmr/node` and the `componentHmr()` asset loader are what let a component update on both sides without losing its state — edit `app/ui/public/counter.tsx` while the counter reads `clicked 3 times` and it still reads 3 afterwards. Editing a content file is the exception: nothing imports it, so it takes a restart.
+`dev` puts `hmr.ts` in front of it. That process supervises the server, applies an accepted module change in place, restarts it when a change is not accepted, and holds requests until the new generation answers. `remix/component-hmr/node` and the `componentHmr()` asset loader are what let a component update on both sides without losing its state — edit `app/ui/public/counter.tsx` while the counter reads `clicked 3 times` and it still reads 3 afterwards. A content file is different: nothing imports it, so `hotContent(content)` in `app/content.ts` watches the files behind each collection instead. Saving one discards its collection and reloads the page, with no restart. A content file you have just created still takes one.
 
 Pair it with [`../content-vite`](../content-vite), which serves the same collections out of a bundle:
 
@@ -19,4 +19,4 @@ Pair it with [`../content-vite`](../content-vite), which serves the same collect
 diff demos/content-vite/app/content.ts demos/content-runtime/app/content.ts
 ```
 
-That diff is empty, which is the whole claim. Here every `.md` and `.mdx` entry reports its headings, because Sätteri parses the body rather than reading a compiled module.
+That diff is empty, which is the whole claim. Every `.md` and `.mdx` entry reports the same headings on both hosts: here Sätteri parses each body when it renders, and under Vite `contentLayer()` measures the `.md` headings during the build.

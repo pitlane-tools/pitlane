@@ -31,7 +31,7 @@ export function PostPage(handle: Handle<PostPageProps>) {
                 <nav>
                     <h2>On this page</h2>
                     {headings.length === 0 ? (
-                        <p>No headings. A prebuilt .md entry reports none.</p>
+                        <p>This entry has no headings.</p>
                     ) : (
                         <ul>
                             {headings.map(heading => (

@@ -16,7 +16,7 @@ This guide covers living with [`remix()`](/package/vite-plugin-remix/function/re
 
 <InstallGroup alternatives={installation} />
 
-The `pitlane` package goes in `dependencies` because app code imports runtime subpaths such as `pitlane/assets`. It requires `remix@^3.3.0` and `vite@>=8.1` as peer dependencies. The underlying `@pitlane/vite-plugin-remix` package also installs on its own, with `remix@^3.0.0` and the same Vite peer. An app using it directly adds `@pitlane/assets` to `dependencies` for the resolver. The [Pitlane package guide](/guides/umbrella) compares the two. The tested matrix is **Vite 8.1 and later** (Rolldown) and **Vite+ 1.0 and later** (`vp`) with `remix@3.3.0`. Vite 7 and 8.0 are not supported, and neither are the Vite+ 0.x releases built on them.
+The `pitlane` package goes in `dependencies` because app code imports runtime subpaths such as `pitlane/assets`. It requires `remix@^3.3.0` and `vite@>=8.1` as peer dependencies. The underlying `@pitlane/vite-plugin-remix` package also installs on its own, with `remix@^3.0.0` and the same Vite peer. An app using it directly adds `@pitlane/assets` to `dependencies` for the resolver. The [Pitlane package guide](/guides/umbrella) compares the two. The tested matrix is **Vite 8.1 and later** (Rolldown) and **Vite+ 1.8 and later** (`vp`) with `remix@3.3.0`. Vite 7 and 8.0 are not supported, and neither are the Vite+ 0.x releases built on them.
 
 ### Upgrading from `pitlane/dev`
 
@@ -373,7 +373,7 @@ dist/
 | Dependency  | Tested against             |
 | ----------- | -------------------------- |
 | `vite`      | 8.1 and the latest 8.x     |
-| `vite-plus` | 1.0                        |
+| `vite-plus` | 1.8 and the latest 1.x     |
 | `remix`     | 3.3.0                      |
 | Node        | 24 LTS, 26                 |
 
@@ -381,28 +381,19 @@ Each `@pitlane/vite-plugin-remix` release records the exact Remix version it was
 
 ### Troubleshooting
 
-**`vp` stops with `Expected @voidzero-dev/vite-plus-core@…, but found vite@…`**. Vite+ 1.0 requires the `vite` your project declares to be Vite+ core at the same version as `vite-plus`. Alias it to the core. `vp migrate` sets up the same alias, pinned to the exact version:
+**`vp` stops with `Expected @voidzero-dev/vite-plus-core@…, but found …`**. Each `vite-plus` release depends on an exact version of Vite+ core, `@voidzero-dev/vite-plus-core`, and the `vite` your project declares must resolve to it. Alias `vite` to that core and pin both packages exactly, as `vp migrate` does:
 
 ```jsonc
 // package.json
 {
     "devDependencies": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@^1.0.0",
-        "vite-plus": "^1.0.0",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+        "vite-plus": "1.11.0",
     },
 }
 ```
 
-**pnpm reports the `vite >=8.1.0` peer as unmet under that alias**. `@voidzero-dev/vite-plus-core` reports its own version (`1.x`), not the Vite version it bundles, so the peer range cannot match it. Tell pnpm which versions of `vite` satisfy it:
-
-```yaml
-# pnpm-workspace.yaml
-peerDependencyRules:
-    allowedVersions:
-        vite: "1"
-```
-
-Bun and npm install without complaint.
+`npm view vite-plus@<version> dependencies.vite` prints the core a release depends on, so upgrade the two together. After you change `vite-plus`, `vp migrate` aligns the alias with it. Caret ranges on both can install a mismatched pair, because each core is published a few minutes before its `vite-plus`. Until `vite-plus` 1.7, the core shared the version number of `vite-plus`, so an alias to `@voidzero-dev/vite-plus-core@^1.0.0` resolves core 1.6.0, which no later `vite-plus` accepts.
 
 **`AssertionError: isRunnableDevEnvironment(environment)` on dev**. The project resolves two different `vite` packages, typically because a dependency installs a plain `vite` beside the alias. Override `vite` with the same alias in your package manager's configuration, such as `overrides` in `pnpm-workspace.yaml`, so the whole project resolves one copy.
 

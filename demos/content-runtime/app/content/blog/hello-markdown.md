@@ -10,7 +10,8 @@ author: ada
 This file is `.md`. It has no expressions and no components, so it renders to
 an HTML string on either host.
 
-## What that costs
+## Where its headings come from
 
-Prebuilt, a `.md` entry reports no headings, which is why this page shows an
-empty list under the Vite demo and a full one under the runtime demo.
+Prebuilt, `vite-plugin-satteri` turns a `.md` body into an HTML string and
+nothing else, so `contentLayer()` measures its headings during the build. This
+page lists the same headings under the Vite demo as under the runtime demo.
