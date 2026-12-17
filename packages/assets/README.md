@@ -19,7 +19,7 @@ Requires Node `^20.19.0 || >=22.12.0`. Install it as a runtime dependency, since
 
 ## Usage
 
-Add the plugin to your Vite config:
+Add the plugin to your Vite config, with a server environment whose build input is your server entry:
 
 ```ts
 // vite.config.ts
@@ -28,10 +28,21 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
     plugins: [assets()],
+    environments: {
+        client: { build: { outDir: "dist/client" } },
+        ssr: {
+            build: {
+                outDir: "dist/server",
+                rolldownOptions: { input: "app/entry.server.ts" },
+            },
+        },
+    },
 });
 ```
 
-Construct the resolver once, from the manifest the plugin supplies:
+`assets()` needs that server environment: a build runs it before the client, because server code names the browser entries. Vite creates no `ssr` environment for a build unless the config declares one, so without it `vite build` stops with an error naming the missing environment. A server that builds in an environment with another name goes in `assets({ serverEnvironments })`. Separate output directories keep the client build from emptying the server's.
+
+Construct the resolver once, from the manifest the plugin supplies, in a module your server entry imports:
 
 ```ts
 // app/assets.ts

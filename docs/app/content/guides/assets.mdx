@@ -33,7 +33,7 @@ The Vite adapter needs Vite 8.1 or later. The resolver and [manifest generator](
 
 ## Setup
 
-`remix()` from `pitlane/vite-plugin-remix` installs the assets plugin itself. Pass its options as `remix({ assets: { … } })`. Any other Vite app adds `assets()` directly:
+`remix()` from `pitlane/vite-plugin-remix` installs the assets plugin itself. Pass its options as `remix({ assets: { … } })`. Any other Vite app adds `assets()` directly, with a server environment whose build input is the server entry:
 
 ```ts
 // vite.config.ts
@@ -42,10 +42,21 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
     plugins: [assets()],
+    environments: {
+        client: { build: { outDir: "dist/client" } },
+        ssr: {
+            build: {
+                outDir: "dist/server",
+                rolldownOptions: { input: "app/entry.server.ts" },
+            },
+        },
+    },
 });
 ```
 
-Then construct the resolver once, in a module of your own:
+`assets()` needs that server environment. A build runs it before the client, because the server code names the browser entries. Vite creates no `ssr` environment for a build unless the config declares one, so without it `vite build` stops with an error naming the missing environment. If your server builds in an environment with another name, list it in [`serverEnvironments`](#plugin-options). Separate output directories keep the client build from emptying the server's.
+
+Then construct the resolver once, in a module your server entry imports:
 
 ```ts
 // app/assets.ts
@@ -201,7 +212,7 @@ Browser code cannot import the manifest. It describes your server graph, so a br
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `include` | `[]` | Source keys of browser entries the server code names with computed strings |
-| `serverEnvironments` | `["ssr"]` | The Vite environments that run your server. Each one's server bundle, or dev server graph, receives a manifest naming it, which `getStylesheets` reads by default alongside the client. Importing the manifest from any other server environment is an error naming the environment and this option |
+| `serverEnvironments` | `["ssr"]` | The Vite environments that run your server. Each one's server bundle, or dev server graph, receives a manifest naming it, which `getStylesheets` reads by default alongside the client. Each must exist when you build. Importing the manifest from any other server environment is an error naming the environment and this option |
 | `chunkImportMap` | off | Turns on [chunk import maps](#chunk-import-maps) for the client build |
 | `allowFiles` | unset | Files and globs the browser may load. Setting it turns on the [browser boundary](#browser-boundary) |
 | `allowPackages` | `[]` | Packages the browser may load, with their dependencies. Requires `allowFiles` |
