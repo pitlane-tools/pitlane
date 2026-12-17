@@ -46,6 +46,21 @@ describe("crawl(router)", () => {
         ]);
     });
 
+    it("rejects a starting path without a leading slash before fetching anything", async () => {
+        let fetches = 0;
+        let target = {
+            fetch() {
+                fetches++;
+                return html("<html></html>");
+            },
+        };
+
+        await expect(
+            crawl(target, { paths: ["/", "about"], spider: false }).next(),
+        ).rejects.toThrow('"about"');
+        expect(fetches).toBe(0);
+    });
+
     it("uses correct file paths based on content type", async () => {
         let router = createRouter();
         router.get("/", () => html("<html></html>"));

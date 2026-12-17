@@ -49,7 +49,7 @@ A redirect yields nothing: there is no document to write, and the app still answ
 
 | Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `paths` | `string[]` | `["/"]` | Where to start. |
+| `paths` | `string[]` | `["/"]` | Where to start. Each path starts with `/`; one that does not throws before the first request. |
 | `spider` | `boolean` | `true` | Follow `<a href>` and `<link rel="alternate">` to find more paths. |
 | `assets` | `boolean` | `true` | Queue the `<link href>`, `<script src>`, and `<img src>` each page references. Turn it off when a bundler already emitted those files. |
 | `concurrency` | `number` | `1` | How many paths to fetch at once. Must be a positive integer; anything else throws before the first request. |

@@ -32,7 +32,8 @@ export interface CrawlResult {
  */
 export interface CrawlOptions {
     /**
-     * Paths to start from.
+     * Paths to start from. Each starts with `/`; a path that does not throws
+     * before the first request.
      *
      * @default ["/"]
      */
@@ -117,6 +118,14 @@ export async function* crawl(
 
     if (!Number.isInteger(concurrency) || concurrency < 1) {
         throw new RangeError(`crawl(): concurrency must be a positive integer, got ${concurrency}`);
+    }
+
+    for (let pathname of paths) {
+        if (!pathname.startsWith("/")) {
+            throw new TypeError(
+                `crawl(): every path must start with "/", got ${JSON.stringify(pathname)}`,
+            );
+        }
     }
 
     let queue: string[] = [];
