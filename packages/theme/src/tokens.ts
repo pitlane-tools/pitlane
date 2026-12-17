@@ -5,8 +5,8 @@ import type { Tokens } from "./types.ts";
 import { childSchema, selfSchema, TAG } from "./schema.ts";
 
 /**
- * The error {@link createTheme} throws for every structural failure:
- * one problem, one sentence.
+ * The error {@link createTheme} and the theme it returns throw for every
+ * structural failure: one problem, one sentence.
  *
  * | Failure | Message shape |
  * | --- | --- |
@@ -20,6 +20,8 @@ import { childSchema, selfSchema, TAG } from "./schema.ts";
  * | Reserved characters | `Token or group name "a.b" contains characters reserved by references (".", "{", "}")` |
  * | Empty identifier | `Token path segment "!!" produces an empty CSS identifier` |
  * | Unknown mode token | `Mode "dark" overrides unknown token "color.nope"` |
+ * | `select()` drops a referenced token | `"surface.page" references "color.white", which the projection dropped` |
+ * | `select()` replaces a referenced token | `"color.page" references "color.white", which the projection replaced with a different value` |
  *
  * Bad token *values* raise `ValidationError` from `remix/data-schema`
  * instead, because there may be several and each carries its own path.
