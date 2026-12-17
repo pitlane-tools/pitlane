@@ -20,6 +20,7 @@ export let content = createContent(c => ({
     }),
 }));
 
-// A no-op unless `remix/node-hmr` is supervising: under `vp` the collections
-// are prebuilt and Vite watches them, and in production nothing watches at all.
+// A no-op unless `remix/node-hmr` is supervising: under Vite the collections
+// are prebuilt and the dev server watches them, and in production nothing
+// watches at all.
 await hotContent(content);

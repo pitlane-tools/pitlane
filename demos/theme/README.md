@@ -14,20 +14,18 @@ Dark mode is entirely CSS: `<Theme />` emits the base `:root` variables plus a `
 From the repo root (the demo consumes the workspace builds of `@pitlane/theme`, `@pitlane/assets`, and the Vite plugins):
 
 ```sh
-vp install
-vp -C packages/theme run build
-vp -C packages/assets run build
-vp -C packages/vite-plugin-fetch-server run build
-vp -C packages/vite-plugin-remix run build
+mise run deps:install
+mise run build:theme
+mise run build:vite-plugin-remix # builds @pitlane/assets and @pitlane/vite-plugin-fetch-server first
 ```
 
 Then:
 
 ```sh
 cd demos/theme
-vp run dev     # dev server
-vp run build   # production build
-vp run preview # serve the production build
+pnpm run dev     # dev server
+pnpm run build   # production build
+pnpm run preview # serve the production build
 ```
 
-These scripts run `vp`, which loads Vite+ core. Every `vite` in this workspace is aliased to that same core, so the dev server and `@pitlane/vite-plugin-remix` share one copy of Vite.
+These scripts run `vite`. The workspace resolves every `vite` to the same version, so the dev server and `@pitlane/vite-plugin-remix` share one copy of Vite.
