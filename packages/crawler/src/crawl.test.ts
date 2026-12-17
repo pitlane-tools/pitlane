@@ -95,8 +95,17 @@ describe("crawl(router)", () => {
         expect(fetches).toBe(0);
     });
 
-    it.each(["/search?q=a", "/about#team", "/../x", "/a/./b", "/%2e%2e/x", "/caf%C3%A9"])(
-        "rejects the starting path %s, which is not in resolved form, before fetching anything",
+    it.each([
+        "/search?q=a",
+        "/about#team",
+        "/../x",
+        "/a/./b",
+        "/%2e%2e/x",
+        "/x/%2E.",
+        "/a\\..\\..\\x",
+        "/a\\b",
+    ])(
+        "rejects the starting path %s, which could escape the root or name another page, before fetching anything",
         async pathname => {
             let fetches = 0;
             let target = {
@@ -112,6 +121,26 @@ describe("crawl(router)", () => {
             expect(fetches).toBe(0);
         },
     );
+
+    it("crawls a percent-encoded starting path under its decoded form", async () => {
+        let target = linksAt("/", []);
+
+        expect(
+            await crawled(target, { paths: ["/caf%C3%A9", "/a%20b", "/a%2Fb"], spider: false }),
+        ).toEqual([
+            ["/a b", "/a b/index.html"],
+            ["/a%2Fb", "/a%2Fb/index.html"],
+            ["/café", "/café/index.html"],
+        ]);
+        expect(target.requested).toEqual(["/caf%C3%A9", "/a%20b", "/a%2Fb"]);
+    });
+
+    it("fetches a percent-encoded starting path once when a page links to it", async () => {
+        expect(await crawled(linksAt("/", ["/café"]), { paths: ["/", "/caf%C3%A9"] })).toEqual([
+            ["/", "/index.html"],
+            ["/café", "/café/index.html"],
+        ]);
+    });
 
     it("accepts a starting path already in resolved form", async () => {
         let paths = ["/über", "/my page", "/a%2Fb", "/.well-known/x"];

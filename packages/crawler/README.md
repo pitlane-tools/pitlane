@@ -39,7 +39,7 @@ Install it directly for the other uses of a walk: static exports, sitemaps, link
 
 Returns an async iterator of `{ pathname, filepath, response }`, one per fetched path.
 
-- `pathname` is the path that was requested: a starting path as given, or a followed link [resolved as below](#how-a-followed-link-resolves).
+- `pathname` is the path that was requested, decoded the way a followed link is [resolved below](#how-a-followed-link-resolves). A starting path is decoded the same way, so `/caf%C3%A9` and a link to `/café` both yield `/café`.
 - `filepath` is where the response belongs on disk. HTML gets `<pathname>/index.html` so a static host serves it back for the original path; everything else keeps its own path.
 - `response` is the router's response, body unread.
 
@@ -49,7 +49,7 @@ A redirect yields nothing: there is no document to write, and the app still answ
 
 | Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `paths` | `string[]` | `["/"]` | Where to start. Write each path the way a followed link [resolves](#how-a-followed-link-resolves): starting with `/`, decoded, and with no query string, fragment, or dot segment. Any other path throws before the first request. |
+| `paths` | `string[]` | `["/"]` | Where to start. Each path starts with `/` and has no query string, fragment, backslash, or dot segment, however it is spelled; any other path throws before the first request. Percent-escapes are fine: `/caf%C3%A9` is crawled as `/café`. |
 | `spider` | `boolean` | `true` | Follow `<a href>` and `<link rel="alternate">` to find more paths. |
 | `assets` | `boolean` | `true` | Queue the `<link href>`, `<script src>`, and `<img src>` each page references. Turn it off when a bundler already emitted those files. |
 | `concurrency` | `number` | `1` | How many paths to fetch at once. Must be a positive integer; anything else throws before the first request. |

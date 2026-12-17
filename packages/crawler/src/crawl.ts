@@ -12,8 +12,9 @@ const BASE_URL = "http://localhost";
 /** One fetched path and the response the router produced for it. */
 export interface CrawlResult {
     /**
-     * The path that was requested: a starting path exactly as given, or a
-     * followed link resolved as {@link CrawlOptions.spider} describes.
+     * The path that was requested, decoded as {@link CrawlOptions.spider}
+     * describes for a followed link. A starting path is decoded the same way,
+     * so `/caf%C3%A9` and a link to `/café` both yield `/café`.
      */
     pathname: string;
     /**
@@ -36,11 +37,12 @@ export interface CrawlResult {
  */
 export interface CrawlOptions {
     /**
-     * Paths to start from, each written the way {@link CrawlOptions.spider}
-     * resolves a link: starting with `/`, decoded, and with no query string,
-     * fragment, or dot segment. `/about`, `/über`, and `/my page` qualify;
-     * `about`, `/search?q=a`, `/about#team`, `/docs/../about`, and
-     * `/caf%C3%A9` throw before the first request, naming the path.
+     * Paths to start from. Each starts with `/` and has no query string,
+     * fragment, backslash, or dot segment, however it is spelled: `about`,
+     * `/search?q=a`, `/about#team`, `/docs/../about`, and `/%2e%2e/x` throw
+     * before the first request, naming the path. Percent-escapes are fine, and
+     * decode as {@link CrawlOptions.spider} describes: `/caf%C3%A9` is crawled
+     * as `/café`.
      *
      * @default ["/"]
      */
@@ -136,18 +138,14 @@ export async function* crawl(
         throw new RangeError(`crawl(): concurrency must be a positive integer, got ${concurrency}`);
     }
 
-    // A starting path that resolves to anything but itself would request one
-    // page and be written under another name, possibly outside the output
-    // directory.
-    for (let pathname of paths) {
-        let resolved = resolveHref(pathname, "/");
-        if (resolved === pathname) continue;
+    let starts = paths.map(pathname => {
+        let start = resolveStartingPath(pathname);
+        if (start != null) return start;
         throw new TypeError(
-            `crawl(): every path must start with "/" and be decoded, with no query string, ` +
-                `fragment, or dot segment; got ${JSON.stringify(pathname)}` +
-                (resolved == null ? "" : `, which resolves to ${JSON.stringify(resolved)}`),
+            `crawl(): every path must start with "/" and have no query string, fragment, ` +
+                `backslash, or dot segment; got ${JSON.stringify(pathname)}`,
         );
-    }
+    });
 
     let queue: string[] = [];
     let visited = new Set<string>();
@@ -165,7 +163,7 @@ export async function* crawl(
         previous();
     }
 
-    enqueue(paths);
+    enqueue(starts);
 
     while (true) {
         while (active < concurrency && queue.length > 0) {
@@ -329,12 +327,38 @@ function resolveHref(href: string, baseUrl: string): string | null {
  * from it, and NUL is no filename.
  */
 function decodeSegment(segment: string): string {
-    let decoded: string;
+    // A malformed escape comes back undecoded, and its `%` keeps it that way.
+    let decoded = decodeLoosely(segment);
+    if (/[/\\?#%\0]/.test(decoded) || decoded === "." || decoded === "..") return segment;
+    return decoded;
+}
+
+/**
+ * What a starting path is crawled as: its resolved form, when that differs
+ * from what was written only in percent-encoding, so `/caf%C3%A9` is crawled
+ * as `/café`. `null` when resolving changed anything else — a missing leading
+ * `/`, a query string or fragment, a dot segment in any spelling, a backslash
+ * read as a separator — since the path would then request one page and be
+ * written as another, possibly outside the output directory.
+ */
+function resolveStartingPath(pathname: string): string | null {
+    let resolved = resolveHref(pathname, "/");
+    if (resolved == null) return null;
+
+    let written = pathname.split("/");
+    let segments = resolved.split("/");
+    let onlyEncodingDiffers =
+        written.length === segments.length &&
+        written.every(
+            (segment, index) => decodeLoosely(segment) === decodeLoosely(segments[index]),
+        );
+    return onlyEncodingDiffers ? resolved : null;
+}
+
+function decodeLoosely(segment: string): string {
     try {
-        decoded = decodeURIComponent(segment);
+        return decodeURIComponent(segment);
     } catch {
         return segment;
     }
-    if (/[/\\?#%\0]/.test(decoded) || decoded === "." || decoded === "..") return segment;
-    return decoded;
 }
