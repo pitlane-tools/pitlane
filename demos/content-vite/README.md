@@ -21,9 +21,9 @@ That diff is empty. Adding a host edits the Vite config; it never edits a collec
 To see that the content really is in the bundle, delete the source files and serve it again:
 
 ```sh
-mv app/content /tmp/content-hidden
+mv demos/content-vite/app/content /tmp/content-hidden
 pnpm --filter pitlane-content-vite-demo run preview   # every page still renders
-mv /tmp/content-hidden app/content
+mv /tmp/content-hidden demos/content-vite/app/content
 ```
 
 `/blog/hello-markdown` lists the same headings on both hosts. `vite-plugin-satteri` compiles a `.md` body to an HTML string with nowhere to put a heading list, so `contentLayer()` measures each `.md` entry's headings during the build, the way the runtime measures them when it renders.
