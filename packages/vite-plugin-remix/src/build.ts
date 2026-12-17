@@ -6,6 +6,12 @@ import type { PrerenderOption } from "./prerender.ts";
 
 import { prerender } from "./prerender.ts";
 
+interface EnvironmentBuildOptions {
+    outDir?: string;
+    rollupOptions?: { input?: unknown };
+    rolldownOptions?: { input?: unknown };
+}
+
 export interface BuildPluginOptions {
     clientEntry: string | false;
     serverEntry: string;
@@ -37,13 +43,18 @@ export function build({
                 // config merges over user config): e.g. an index.html client
                 // entry for a fully static SPA shell, or an output directory.
                 let environments = userConfig.environments as
-                    | Record<
-                          string,
-                          { build?: { outDir?: string; rollupOptions?: { input?: unknown } } }
-                      >
+                    | Record<string, { build?: EnvironmentBuildOptions }>
                     | undefined;
-                let hasUserClientInput = Boolean(environments?.client?.build?.rollupOptions?.input);
-                let hasUserServerInput = Boolean(environments?.ssr?.build?.rollupOptions?.input);
+                // Vite 8 reads `rolldownOptions` natively and `rollupOptions`
+                // as its alias, so an input under either is the user's.
+                let client = environments?.client?.build;
+                let ssr = environments?.ssr?.build;
+                let hasUserClientInput = Boolean(
+                    client?.rolldownOptions?.input ?? client?.rollupOptions?.input,
+                );
+                let hasUserServerInput = Boolean(
+                    ssr?.rolldownOptions?.input ?? ssr?.rollupOptions?.input,
+                );
                 let rootOutDir = userConfig.build?.outDir ?? "dist";
 
                 return {
