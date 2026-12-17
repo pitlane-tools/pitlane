@@ -144,7 +144,7 @@ export async function* crawl(
         if (start != null) return start;
         throw new TypeError(
             `crawl(): every path must start with "/" and have no query string, fragment, ` +
-                `backslash, control character, or dot segment; got ${JSON.stringify(pathname)}`,
+                `backslash, control character, or dot segment; got ${quote(pathname)}`,
         );
     });
 
@@ -366,6 +366,17 @@ function resolveStartingPath(pathname: string): string | null {
             (segment, index) => decodeLoosely(segment) === decodeLoosely(segments[index]),
         );
     return onlyEncodingDiffers ? resolved : null;
+}
+
+/**
+ * `text` as a JSON string, with DEL and the C1 controls escaped as well as the
+ * C0 ones JSON escapes, so an error message shows every control character.
+ */
+function quote(text: string): string {
+    return JSON.stringify(text).replace(
+        /[\u007f-\u009f]/g,
+        character => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
 }
 
 /** Whether `text` holds a C0 control character or DEL. */

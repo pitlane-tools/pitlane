@@ -38,6 +38,14 @@ function linksAt(page: string, hrefs: string[]): CrawlTarget & { requested: stri
     };
 }
 
+/** A path as a rejection quotes it: JSON, with DEL and the C1 controls escaped too. */
+function shown(pathname: string): string {
+    return JSON.stringify(pathname).replace(
+        /[\u007f-\u009f]/g,
+        character => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
+}
+
 /** Every `[pathname, filepath]` a crawl yields, sorted by pathname. */
 async function crawled(
     target: CrawlTarget,
@@ -95,23 +103,25 @@ describe("crawl(router)", () => {
         expect(fetches).toBe(0);
     });
 
-    it.each([
-        "/search?q=a",
-        "/about#team",
-        "/../x",
-        "/a/./b",
-        "/%2e%2e/x",
-        "/x/%2E.",
-        "/a\\..\\..\\x",
-        "/a\\b",
-        "/a\nb",
-        "/a\tb",
-        "/a\u0000b",
-        "/a\u0001b",
-        "/a\u007fb",
-    ])(
-        "rejects the starting path %j, which could escape the root or name another page, before fetching anything",
-        async pathname => {
+    it.each(
+        [
+            "/search?q=a",
+            "/about#team",
+            "/../x",
+            "/a/./b",
+            "/%2e%2e/x",
+            "/x/%2E.",
+            "/a\\..\\..\\x",
+            "/a\\b",
+            "/a\nb",
+            "/a\tb",
+            "/a\u0000b",
+            "/a\u0001b",
+            "/a\u007fb",
+        ].map(pathname => ({ pathname, shown: shown(pathname) })),
+    )(
+        "rejects the starting path $shown, which could escape the root or name another page, before fetching anything",
+        async ({ pathname }) => {
             let fetches = 0;
             let target = {
                 fetch() {
@@ -122,8 +132,22 @@ describe("crawl(router)", () => {
 
             await expect(
                 crawl(target, { paths: ["/", pathname], spider: false }).next(),
-            ).rejects.toThrow(JSON.stringify(pathname));
+            ).rejects.toThrow(shown(pathname));
             expect(fetches).toBe(0);
+        },
+    );
+
+    it.each([
+        { pathname: "/a\u007fb/..", quoted: String.raw`"/a\u007fb/.."` },
+        { pathname: "/a\u0085b/..", quoted: String.raw`"/a\u0085b/.."` },
+        { pathname: "/a\u0001b", quoted: String.raw`"/a\u0001b"` },
+        { pathname: "/a\nb", quoted: String.raw`"/a\nb"` },
+    ])(
+        "quotes a rejected path with its control characters escaped: $quoted",
+        async ({ pathname, quoted }) => {
+            await expect(crawl(linksAt("/", []), { paths: [pathname] }).next()).rejects.toThrow(
+                `got ${quoted}`,
+            );
         },
     );
 
