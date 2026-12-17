@@ -213,13 +213,18 @@ async function importedBindings(
 
     let node = await nodeResolution();
     let from = node.pathToFileURL(where);
+    let read = await Promise.all(
+        blocks.map(async block => ({ block, ...(await readEsm(block.value, where)) })),
+    );
     let body = source;
     // Last block first, so an earlier block's offsets are still the ones
     // Sätteri measured.
-    for (let block of [...blocks].reverse()) {
-        let { imports, remainder } = await readEsm(block.value, where);
+    for (let { block, remainder } of [...read].reverse()) {
         body = body.slice(0, block.start) + remainder + body.slice(block.end);
-
+    }
+    // First block first, because that is the order a compiled module runs its
+    // imports in, and a module imported for its side effects can depend on it.
+    for (let { imports } of read) {
         for (let { specifier, bindings: names, attributes } of imports) {
             let module = await importFrom(specifier, from, where, node, attributes);
             for (let [local, exported] of names) {
