@@ -278,6 +278,23 @@ describe("raw", () => {
         expect(hosted.raw(hosted.token.color.page)).toBe("var(--host-page, var(--color-white))");
     });
 
+    it("leaves var() text inside a quoted CSS string alone", () => {
+        let fonts = createTheme({
+            schema: { font: s.font.family() },
+            tokens: {
+                font: {
+                    a: "Inter",
+                    literal: '"var(--font-literal)", serif',
+                    single: "'var(--font-a)', serif",
+                    escaped: '"say \\" var(--font-a)", serif',
+                },
+            },
+        });
+        expect(fonts.raw(fonts.token.font.literal)).toBe('"var(--font-literal)", serif');
+        expect(fonts.raw(fonts.token.font.single)).toBe("'var(--font-a)', serif");
+        expect(fonts.raw(fonts.token.font.escaped)).toBe('"say \\" var(--font-a)", serif');
+    });
+
     it("throws for a reference it did not mint", () => {
         expect(() => theme.raw("var(--nope)" as never)).toThrow(ThemeError);
     });
