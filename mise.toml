@@ -258,8 +258,23 @@ depends = [
     "build:vite-plugin-fetch-server",
     "build:vite-plugin-remix",
 ]
-sources = ["src/**/*", "scripts/**/*", "tsdown.config.ts", "package.json"]
-outputs = ["dist/**/*", "INDEX.md"]
+# The installed documentation also reads the umbrella's manifest, every package's
+# manifest and README, and the guides, which the documentation site's own modules
+# render. The gitignored API reference under docs/app/content/api is not among them.
+sources = [
+    "src/**/*",
+    "scripts/**/*",
+    "tsdown.config.ts",
+    "package.json",
+    "manifest.json",
+    "../*/package.json",
+    "../*/README.md",
+    "../../docs/app/**/*",
+    "../../docs/build/**/*",
+    "../../docs/tsconfig.json",
+    "!@gitignore",
+]
+outputs = ["dist/**/*", "guides/**/*", "INDEX.md"]
 # The installed documentation goes after the bundle, which would otherwise empty
 # dist/ under the READMEs it just wrote.
 run = ["tsdown", "node scripts/check-dist.ts", "node scripts/docs.ts"]

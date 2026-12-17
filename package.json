@@ -1,5 +1,5 @@
 {
-    "name": "pitlane",
+    "name": "pitlane-monorepo",
     "private": true,
     "type": "module",
     "devDependencies": {
