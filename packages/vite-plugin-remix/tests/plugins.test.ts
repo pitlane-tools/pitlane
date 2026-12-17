@@ -106,6 +106,66 @@ describe("remix() output directories", () => {
     });
 });
 
+async function environmentInputs(options: RemixPluginOptions, overrides: InlineConfig) {
+    let config = await resolveConfig(
+        {
+            root: FIXTURE,
+            configFile: false,
+            logLevel: "error",
+            plugins: [remix(options)],
+            ...overrides,
+        },
+        "build",
+    );
+    return {
+        client: config.environments.client?.build.rolldownOptions.input,
+        ssr: config.environments.ssr?.build.rolldownOptions.input,
+    };
+}
+
+describe("remix() build inputs", () => {
+    it.each(["rollupOptions", "rolldownOptions"] as const)(
+        "leaves inputs the app configured under %s alone",
+        async key => {
+            let overrides: InlineConfig = {
+                environments: {
+                    client: { build: { [key]: { input: "index.html" } } },
+                    ssr: { build: { [key]: { input: { worker: "src/worker.ts" } } } },
+                },
+            };
+            // The default chunk import map plugin configures the client
+            // environment first, which makes Vite alias the two keys there
+            // before remix() reads them; without it, nothing does.
+            let options: RemixPluginOptions = { assets: { chunkImportMap: false } };
+
+            expect(await environmentInputs(options, overrides)).toEqual({
+                client: "index.html",
+                ssr: { worker: "src/worker.ts" },
+            });
+        },
+    );
+
+    it.each([
+        { key: "rollupOptions", maps: "on", options: {} },
+        { key: "rollupOptions", maps: "off", options: { assets: { chunkImportMap: false } } },
+        { key: "rolldownOptions", maps: "on", options: {} },
+        { key: "rolldownOptions", maps: "off", options: { assets: { chunkImportMap: false } } },
+    ] as const)(
+        "leaves a top-level build.$key input to every environment, chunk import maps $maps",
+        async ({ key, options }) => {
+            // Vite hands a top-level build input down to every environment.
+            let overrides: InlineConfig = {
+                build: { [key]: { input: { worker: "app/custom.ts" } } },
+            };
+
+            expect(await environmentInputs(options, overrides)).toEqual({
+                client: { worker: "app/custom.ts" },
+                ssr: { worker: "app/custom.ts" },
+            });
+        },
+    );
+});
+
 describe("remix() environment defaults", () => {
     it("are in place when a plugin listed after remix() reads the config", async () => {
         // Platform plugins go after remix() in every documented composition,
