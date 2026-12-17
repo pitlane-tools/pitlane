@@ -186,6 +186,20 @@ describe("proposal 0005: createAssetResolver over a build manifest", () => {
         expect(await extensionless.getPreloads("app/styles.css")).toEqual(["/assets/styles-abc"]);
     });
 
+    it("preloads an asset whose emitted URL is a .css file, whatever its source key", async () => {
+        for (let url of [
+            "/assets/theme-abc.css",
+            "/assets/theme-abc.css?v=2",
+            "/assets/theme-abc.css#layer",
+        ]) {
+            let resolver = createAssetResolver(
+                buildManifest({ assets: { "app/theme.css.ts": url } }),
+            );
+
+            expect(await resolver.getPreloads("app/theme.css.ts")).toEqual([url]);
+        }
+    });
+
     it("preloads every stylesheet language Vite compiles by its source key, whatever its URL", async () => {
         let stylesheetKey = fc
             .tuple(

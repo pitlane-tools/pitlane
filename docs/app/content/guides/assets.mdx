@@ -121,7 +121,7 @@ Returns the URL of a registered browser entry, a stylesheet, or another asset, s
 
 Each script key contributes its chunk and its static JavaScript dependencies, never their CSS, so you can render every result as `<link rel="modulepreload">`. A stylesheet key passed explicitly contributes its own URL. Render those as `<link rel="preload" as="style">`, not as `modulepreload`. Under `vite dev` the result is always `[]`.
 
-A key counts as a stylesheet when Vite compiles its file to CSS. Besides `.css` files, CSS modules included, that means files ending in `.scss`, `.sass`, `.less`, `.styl`, `.stylus`, `.pcss`, `.postcss`, and `.sss`. The source file decides, not the emitted filename, so a stylesheet emitted without a `.css` extension still contributes its URL.
+A key counts as a stylesheet when Vite compiles its file to CSS, or when the path of its emitted URL ends in `.css`, before any query or fragment. Besides `.css` files, CSS modules included, Vite compiles files ending in `.scss`, `.sass`, `.less`, `.styl`, `.stylus`, `.pcss`, `.postcss`, and `.sss`. Either one is enough, so a stylesheet emitted without a `.css` extension still contributes its URL.
 
 ### `getStylesheets`
 
