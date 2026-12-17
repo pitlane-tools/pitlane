@@ -244,6 +244,21 @@ test("every published page names its Markdown in its head; the 404 page names no
     assert.deepEqual(notFound, []);
 });
 
+test("every page starts its browser runtime only once the whole document is parsed", async () => {
+    for (let url of ["/", ...pages.map(page => page.url), "/404"]) {
+        let file = url.endsWith("/") ? `${url}index.html` : `${url}.html`;
+        let head = elements(htmlToHast(await published(file)), "head")[0]!;
+        let modules = elements(head, "script").filter(
+            script => script.properties?.type === "module",
+        );
+        assert.equal(modules.length, 1, `${url} loads one module script`);
+        // Without `async` a module script is deferred: hydration reads the body,
+        // every client entry's boundary, and the data after them, so it cannot
+        // start while the document is still arriving.
+        assert.equal(modules[0]!.properties.async, undefined, url);
+    }
+});
+
 test("every page's footer links llms.txt", async () => {
     for (let file of ["/index.html", "/guides/vite-plugin.html", "/404.html"]) {
         let footer = elements(htmlToHast(await published(file)), "footer")[0]!;
