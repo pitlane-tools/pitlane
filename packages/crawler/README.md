@@ -31,7 +31,7 @@ vp add @pitlane/crawler
 
 Requires `remix@^3.0.0` as a peer.
 
-The [`remix()` Vite plugin](https://pitlane.tools/package/dev/) already depends on this package and runs it for `remix({ prerender })`, so a prerendered Vite app needs no direct install. The [prerendering guide](https://pitlane.tools/guides/prerendering) covers that path.
+The [`remix()` Vite plugin](https://pitlane.tools/guides/vite-plugin) already depends on this package and runs it for `remix({ prerender })`, so a prerendered Vite app needs no direct install. The [prerendering guide](https://pitlane.tools/guides/prerendering) covers that path.
 
 Install it directly for the other uses of a walk: static exports, sitemaps, link checks, render smoke tests. Those are in the [crawling guide](https://pitlane.tools/guides/crawler).
 
@@ -39,7 +39,7 @@ Install it directly for the other uses of a walk: static exports, sitemaps, link
 
 Returns an async iterator of `{ pathname, filepath, response }`, one per fetched path.
 
-- `pathname` is the path that was requested.
+- `pathname` is the path that was requested, decoded the way a followed link is [resolved below](#how-a-followed-link-resolves). A starting path is decoded the same way, so `/caf%C3%A9` and a link to `/café` both yield `/café`.
 - `filepath` is where the response belongs on disk. HTML gets `<pathname>/index.html` so a static host serves it back for the original path; everything else keeps its own path.
 - `response` is the router's response, body unread.
 
@@ -49,21 +49,25 @@ A redirect yields nothing: there is no document to write, and the app still answ
 
 | Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `paths` | `string[]` | `["/"]` | Where to start. |
+| `paths` | `string[]` | `["/"]` | Where to start. Each path starts with `/` and has no query string, fragment, backslash, control character, or dot segment, however it is spelled; any other path throws before the first request. Percent-escapes are fine: `/caf%C3%A9` is crawled as `/café`. |
 | `spider` | `boolean` | `true` | Follow `<a href>` and `<link rel="alternate">` to find more paths. |
 | `assets` | `boolean` | `true` | Queue the `<link href>`, `<script src>`, and `<img src>` each page references. Turn it off when a bundler already emitted those files. |
-| `concurrency` | `number` | `1` | How many paths to fetch at once. |
+| `concurrency` | `number` | `1` | How many paths to fetch at once. Must be a positive integer; anything else throws before the first request. |
 | `ignorePageNofollow` | `(pathname: string) => boolean` | none | Crawl a page's links even though the page asked robots not to follow them. |
 | `onRedirect` | `(pathname, location) => void` | none | Called for a path that redirected instead of returning a document. `location` is `null` when the redirect named none. |
 
 The first argument is anything with a `fetch(request: Request)` method: a `createRouter()` router, a built server bundle's default export, a worker-style `{ fetch }` object.
+
+### How a followed link resolves
+
+A followed link's `href`, exactly as the page's HTML spells it, resolves against the page's path under the URL standard's rules. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped, because decoding it would change which path is meant, and its hex digits are uppercased, so `/a%2fb` and `/a%2Fb` are one path.
 
 ### What spidering skips
 
 The spider leaves these alone:
 
 - `rel="nofollow"` on a link, and `<meta name="robots" content="nofollow">` (or `googlebot`) on a page.
-- Absolute and protocol-relative URLs. Requests are dispatched under a placeholder origin, so an href that names a host is out of the crawl's reach.
+- Absolute and protocol-relative URLs, and any link that resolves to another host. Requests are dispatched under a placeholder origin, so an href that names a host is out of the crawl's reach.
 - `#fragment`, `mailto:`, `tel:`, `javascript:`, and `data:` hrefs.
 
 Use `ignorePageNofollow` when a page's `nofollow` is aimed at search engines rather than at the build, such as a versioned docs tree that should not be indexed but does need to be written out.

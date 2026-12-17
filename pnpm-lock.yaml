@@ -461,6 +461,9 @@ importers:
       '@types/node':
         specifier: ^25.5.0
         version: 25.9.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
       remix:
         specifier: 3.3.0
         version: 3.3.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)(playwright@1.62.1)

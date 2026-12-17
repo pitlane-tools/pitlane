@@ -35,6 +35,13 @@ export type PrerenderPaths = (
 /**
  * The paths to prerender: `true` for every static path in the route map, an
  * explicit list, or a function that computes one.
+ *
+ * Each path starts with `/` and has no query string, fragment, backslash,
+ * control character, or dot segment, however it is spelled: `about`,
+ * `/search?q=a`, `/about#team`, and `/docs/../about` fail the build before
+ * anything renders, with an error naming the path. Percent-escapes are fine:
+ * `/caf%C3%A9` is written to `café/index.html`, where a static host looks for
+ * it.
  */
 export type PrerenderPathsOption = boolean | string[] | PrerenderPaths;
 
@@ -46,14 +53,18 @@ export type PrerenderPathsOption = boolean | string[] | PrerenderPaths;
  */
 export interface PrerenderConfig {
     /**
-     * The paths to prerender.
+     * The paths to prerender, each written as {@link PrerenderPathsOption}
+     * describes.
      *
      * @default true
      */
     paths?: PrerenderPathsOption;
     /**
-     * How many paths to render at once. Rendering is CPU-bound in-process, so
-     * the useful value depends on how much of a render waits on I/O.
+     * How many paths to render at once: a positive integer. Rendering is
+     * CPU-bound in-process, so the useful value depends on how much of a
+     * render waits on I/O. The crawl rejects any other value, such as `0` or
+     * `1.5`, when it starts, which fails the build; with no paths to render,
+     * no crawl starts.
      *
      * @default 1
      */
