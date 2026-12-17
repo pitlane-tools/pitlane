@@ -1,5 +1,8 @@
 import type { Plugin } from "vite";
 
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
 /**
  * The server entry contract: the built SSR module default-exports an object
  * exposing `fetch(Request): Response | Promise<Response>` — a `createRouter()`
@@ -33,7 +36,9 @@ export function preview(): Plugin {
         name: "pitlane-remix-preview-server",
         async configurePreviewServer(server) {
             let ssrOutDir = server.config.environments.ssr?.build?.outDir ?? "dist/ssr";
-            let entryPath = new URL(`${ssrOutDir}/index.js`, `file://${server.config.root}/`).href;
+            // A path first: characters a directory name allows, such as `#`
+            // and `%`, are syntax in a URL string.
+            let entryPath = pathToFileURL(resolve(server.config.root, ssrOutDir, "index.js")).href;
 
             let mod: { default?: unknown };
             try {
