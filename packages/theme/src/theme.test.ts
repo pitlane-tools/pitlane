@@ -619,6 +619,20 @@ describe("color-scheme", () => {
         expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
     });
 
+    it("declares light dark on :root when only a mode override uses light-dark()", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff" } },
+            modes: {
+                contrast: {
+                    media: "(prefers-contrast: more)",
+                    tokens: { color: { page: lightDark("#aaa", "#bbb") } },
+                },
+            },
+        });
+        expect(theme.cssText).toContain(":root {\n    color-scheme: light dark;\n");
+    });
+
     it("stays out of the way when no token uses it", () => {
         expect(themed().cssText).not.toContain("color-scheme");
     });

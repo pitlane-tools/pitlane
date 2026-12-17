@@ -204,7 +204,7 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
     let declarations = entries.map(entry => [entry.varName, declare(entry, ctx)] as const);
     let declared = new Map(declarations);
     assertNoReferenceCycles(declared, byVarName);
-    let cssText = buildCssText(declarations, modeBlocks(init.modes, byKey, ctx));
+    let cssText = buildCssText(declarations, modeOverrides(init.modes, byKey, ctx));
 
     return {
         cssText,
@@ -318,21 +318,34 @@ function assertTokensGroup(node: unknown, label: string, example: string): void 
     }
 }
 
-function modeBlocks(
+/** A mode that overrides at least one token, with the declarations it emits. */
+interface ModeOverrides {
+    name: string;
+    mode: ThemeMode<Tokens>;
+    overrides: Array<readonly [string, string]>;
+}
+
+function modeOverrides(
     modes: Record<string, ThemeMode<Tokens>> | undefined,
     byKey: Map<string, Entry>,
     ctx: SerializeContext,
-): string[] {
+): ModeOverrides[] {
     if (modes === undefined) return [];
-    let selectorBlocks: string[] = [];
-    let mediaBlocks: string[] = [];
-
+    let out: ModeOverrides[] = [];
     for (let [name, mode] of Object.entries(modes)) {
         assertTokensGroup(mode, `Mode "${name}"`, `modes: { ${name}: { tokens: { … } } }`);
         let overrides: Array<readonly [string, string]> = [];
         walkMode(mode.tokens, [], name, byKey, ctx, overrides);
-        if (overrides.length === 0) continue;
+        if (overrides.length > 0) out.push({ name, mode, overrides });
+    }
+    return out;
+}
 
+function modeBlocks(modes: readonly ModeOverrides[]): string[] {
+    let selectorBlocks: string[] = [];
+    let mediaBlocks: string[] = [];
+
+    for (let { name, mode, overrides } of modes) {
         if (mode.selector !== undefined) {
             let lines = overrides.map(([varName, value]) => `    ${varName}: ${value};`);
             selectorBlocks.push(`${mode.selector} {\n${lines.join("\n")}\n}`);
@@ -457,18 +470,20 @@ function scaleLeaf(ref: string): ScaleFn {
 
 function buildCssText(
     declarations: ReadonlyArray<readonly [string, string]>,
-    blocks: readonly string[],
+    modes: readonly ModeOverrides[],
 ): string {
     let lines = declarations.map(([name, value]) => `    ${name}: ${value};`);
     // `light-dark()` resolves against `color-scheme`, and an undeclared
-    // `color-scheme` behaves as light, so a theme using the function would
-    // silently keep its light values on a dark system. Declaring it here is
-    // what makes the function work; an author who wants something narrower
-    // declares their own and wins on source order.
-    if (declarations.some(([, value]) => value.includes("light-dark("))) {
+    // `color-scheme` behaves as light, so a theme using the function, in a
+    // base value or a mode override, would silently keep its light values on a
+    // dark system. Declaring it here is what makes the function work; an
+    // author who wants something narrower declares their own and wins on
+    // source order.
+    let emitted = [declarations, ...modes.map(({ overrides }) => overrides)];
+    if (emitted.some(list => list.some(([, value]) => value.includes("light-dark(")))) {
         lines.unshift("    color-scheme: light dark;");
     }
-    return [`:root {\n${lines.join("\n")}\n}`, ...blocks].join("\n\n");
+    return [`:root {\n${lines.join("\n")}\n}`, ...modeBlocks(modes)].join("\n\n");
 }
 
 function createThemeComponent<T>(cssText: string, init: T): ThemeComponent<T> {
