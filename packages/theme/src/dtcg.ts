@@ -166,7 +166,10 @@ const HEX_RE = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
  * @param document - A DTCG document using `$value`, `$type`, and dotted references
  * @returns A runtime {@link ThemeInit}-shaped schema and token tree
  * @throws ThemeError for malformed groups, unsupported typography, unknown types,
- * unresolvable references, cycles, or malformed structured DTCG values
+ * unresolvable references, a reference cycle a token's type would be resolved
+ * through, or malformed structured DTCG values. A cycle between tokens that each
+ * declare `$type` passes here; {@link "@pitlane/theme"!createTheme} rejects every
+ * reference cycle.
  *
  * @example
  * ```ts
@@ -302,7 +305,10 @@ function resolveTag(
     entries: Map<string, RawToken>,
     chain: readonly string[],
 ): ImportTag {
-    if (chain.includes(key)) throw new ThemeError(`Alias cycle: ${[...chain, key].join(" → ")}`);
+    let start = chain.indexOf(key);
+    if (start !== -1) {
+        throw new ThemeError(`Reference cycle: ${[...chain.slice(start), key].join(" → ")}`);
+    }
 
     let entry = entries.get(key);
     if (entry === undefined) {
