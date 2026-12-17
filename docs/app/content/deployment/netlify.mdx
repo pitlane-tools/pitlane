@@ -103,12 +103,12 @@ Running under the Netlify CLI instead? `netlify dev` configures the environment 
 Create the site once and link the directory, then every deploy is two commands:
 
 ```sh
-vpx netlify-cli login
-vpx netlify-cli init      # create + link the site (or `link` for an existing one)
+vpx --package=netlify-cli netlify login
+vpx --package=netlify-cli netlify init      # create + link the site (or `link` for an existing one)
 
 vp build
-vpx netlify-cli deploy --no-build            # draft URL
-vpx netlify-cli deploy --no-build --prod     # production
+vpx --package=netlify-cli netlify deploy --no-build            # draft URL
+vpx --package=netlify-cli netlify deploy --no-build --prod     # production
 ```
 
 `--no-build` keeps the CLI from triggering a build of its own (you already built). The deploy uploads `dist/client` and bundles the server function through Netlify's function bundler, which traces the import of `dist/ssr/index.js` and packages it automatically, locally in the CLI.
@@ -143,7 +143,7 @@ jobs:
 
             - run: vp build
 
-            - run: vpx netlify-cli deploy --no-build --prod
+            - run: vpx --package=netlify-cli netlify deploy --no-build --prod
               env:
                   NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
                   NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
@@ -230,4 +230,4 @@ export default defineConfig({
     status = 200
 ```
 
-Deploys are unchanged: `vpx netlify-cli deploy --no-build --prod` from the CLI, or the same [GitHub Actions workflow](#deploy-with-github-actions) above.
+Deploys are unchanged: `vpx --package=netlify-cli netlify deploy --no-build --prod` from the CLI, or the same [GitHub Actions workflow](#deploy-with-github-actions) above.
