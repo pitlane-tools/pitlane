@@ -23,7 +23,13 @@ export interface AssetResolver {
     getScriptEntry(path: string): Promise<ScriptEntry>;
     /** The URL of a registered browser entry, stylesheet, or other asset. */
     getHref(path: string): Promise<string>;
-    /** Scripts' chunks and static JavaScript dependencies, and explicitly requested stylesheets. */
+    /**
+     * Scripts' chunks and static JavaScript dependencies, and explicitly
+     * requested stylesheets. A key names a stylesheet when its file is a source
+     * Vite compiles to CSS: a `.css` file, a CSS module, or a `.scss`, `.sass`,
+     * `.less`, `.styl`, `.stylus`, `.pcss`, `.postcss`, or `.sss` file. Such a
+     * key contributes the URL emitted for it, whatever that URL's filename.
+     */
     getPreloads(path: string | readonly string[]): Promise<string[]>;
     /** Stylesheets the modules need, from the client graph and the current server graph. */
     getStylesheets(path: string | readonly string[]): Promise<string[]>;
@@ -32,6 +38,9 @@ export interface AssetResolver {
 }
 
 type Method = keyof AssetResolver;
+
+/** Source files Vite compiles to CSS, as its `isCSSRequest` recognizes them in a source key. */
+const STYLESHEET_SOURCE = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/;
 
 /**
  * Constructs the resolver for a manifest, usually the default export of
@@ -124,7 +133,7 @@ function manifestResolver(manifest: BuildAssetsManifest | DevAssetsManifest): As
             for (let path of asList(paths)) {
                 let key = sourceKey("getPreloads", path);
                 let stylesheet = own(assets, key);
-                if (stylesheet !== undefined && /\.css(?:[?#]|$)/.test(stylesheet)) {
+                if (stylesheet !== undefined && STYLESHEET_SOURCE.test(key)) {
                     preloads.add(stylesheet);
                     continue;
                 }

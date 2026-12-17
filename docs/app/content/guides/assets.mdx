@@ -86,7 +86,7 @@ Absolute file URLs are not keys. `file:///Users/me/app/counter.tsx` and `file:/U
 | --- | --- |
 | `getScriptEntry(key)` | `{ href, preloads, importMap }` for a browser entry |
 | `getHref(key)` | The URL of a browser entry, a stylesheet, or another emitted asset |
-| `getPreloads(key \| key[])` | `modulepreload` URLs for scripts |
+| `getPreloads(key \| key[])` | `modulepreload` URLs for scripts, and the URL of an explicitly requested stylesheet |
 | `getStylesheets(key \| key[])` | Stylesheet URLs a module needs, from the client graph and this server's |
 | `getImportMap(key \| key[])` | The client build's import map |
 
@@ -109,6 +109,8 @@ Returns the URL of a registered browser entry, a stylesheet, or another asset, s
 ### `getPreloads`
 
 Each script key contributes its chunk and its static JavaScript dependencies, never their CSS, so you can render every result as `<link rel="modulepreload">`. A stylesheet key passed explicitly contributes its own URL. Render those as `<link rel="preload" as="style">`, not as `modulepreload`. Under `vite dev` the result is always `[]`.
+
+A key counts as a stylesheet when Vite compiles its file to CSS. Besides `.css` files, CSS modules included, that means files ending in `.scss`, `.sass`, `.less`, `.styl`, `.stylus`, `.pcss`, `.postcss`, and `.sss`. The source file decides, not the emitted filename, so a stylesheet emitted without a `.css` extension still contributes its URL.
 
 ### `getStylesheets`
 

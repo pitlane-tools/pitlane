@@ -178,6 +178,45 @@ describe("proposal 0005: createAssetResolver over a build manifest", () => {
         ]);
     });
 
+    it("preloads an explicitly requested stylesheet whose emitted URL has no .css suffix", async () => {
+        let extensionless = createAssetResolver(
+            buildManifest({ assets: { "app/styles.css": "/assets/styles-abc" } }),
+        );
+
+        expect(await extensionless.getPreloads("app/styles.css")).toEqual(["/assets/styles-abc"]);
+    });
+
+    it("preloads every stylesheet language Vite compiles by its source key, whatever its URL", async () => {
+        let stylesheetKey = fc
+            .tuple(
+                fc.stringMatching(/^[a-z0-9_-]{1,8}$/),
+                fc.constantFrom(
+                    "css",
+                    "module.css",
+                    "scss",
+                    "module.scss",
+                    "sass",
+                    "less",
+                    "styl",
+                    "stylus",
+                    "pcss",
+                    "postcss",
+                    "sss",
+                ),
+            )
+            .map(([name, extension]) => `app/${name}.${extension}`);
+        let href = fc.oneof(fc.webPath(), fc.webUrl());
+
+        await fc.assert(
+            fc.asyncProperty(stylesheetKey, href, async (key, url) => {
+                let resolver = createAssetResolver(buildManifest({ assets: { [key]: url } }));
+
+                expect(await resolver.getPreloads(key)).toEqual([url]);
+            }),
+            { seed: 5, numRuns: 200 },
+        );
+    });
+
     it("combines client and current-server stylesheets by default", async () => {
         expect(await assets.getStylesheets("app/counter.tsx")).toEqual(["/assets/counter-e5.css"]);
         expect(
