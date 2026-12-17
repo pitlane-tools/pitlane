@@ -39,6 +39,18 @@ describe("reference", () => {
         ]);
     });
 
+    it("reports a value that is not an id at the property it sits under", () => {
+        let schema = s.object({ author: reference("authors"), tags: s.array(reference("tags")) });
+
+        expect(s.parseSafe(schema, { author: 7, tags: ["rust", 3] })).toEqual({
+            success: false,
+            issues: [
+                { message: 'Expected a reference id for collection "authors"', path: ["author"] },
+                { message: 'Expected a reference id for collection "tags"', path: ["tags", 1] },
+            ],
+        });
+    });
+
     it("composes inside object, array, and optional like any other schema", () => {
         let schema = s.object({
             author: reference("authors"),

@@ -22,10 +22,7 @@ import type {
 export function reference<C extends string>(collection: C): ReferenceSchema<C> {
     return chainable<string, Reference<C>>((value, context) => {
         if (typeof value !== "string") {
-            let message = `Expected a reference id for collection "${collection}"`;
-            return {
-                issues: [context.path.length > 0 ? { message, path: context.path } : { message }],
-            };
+            return failure(`Expected a reference id for collection "${collection}"`, context);
         }
         return { value: { collection, id: value } };
     });
