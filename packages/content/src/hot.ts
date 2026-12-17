@@ -67,9 +67,10 @@ interface HotCollection {
  * @see {@link https://pitlane.tools/guides/content-no-build | Content guide, without a build}
  */
 export async function hotContent(content: Record<string, unknown>): Promise<void> {
-    // `typeof` first: a host with no `process` at all, such as a Worker, is
-    // exactly where this call is left in to do nothing.
-    if (typeof process === "undefined" || !process.env.REMIX_NODE_HMR) return;
+    // Through `globalThis` and optional chaining: a host with no `process`, or
+    // one without `env`, such as a Worker, is exactly where this call is left
+    // in to do nothing.
+    if (!globalThis.process?.env?.REMIX_NODE_HMR) return;
 
     let { createBrowserHmrChannel } = await import("remix/node-hmr/runtime");
     await watchCollections(content, await createBrowserHmrChannel(), contentRoot());

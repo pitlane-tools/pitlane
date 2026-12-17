@@ -78,14 +78,16 @@ function fakeChannel() {
 }
 
 /**
- * Calls `run` with the global `process` removed. It is back before anything
- * else runs, because the test runner needs it, so `run` sees the gap only up
- * to its first `await`.
+ * Calls `run` with the global `process` replaced by `standIn`, or removed when
+ * it is `undefined`. The real one is back before anything else runs, because
+ * the test runner needs it, so `run` sees the swap only up to its first
+ * `await`.
  */
-function withoutProcess<T>(run: () => T): T {
+function withProcess<T>(standIn: object | undefined, run: () => T): T {
     let global = globalThis as { process?: unknown };
     let descriptor = Object.getOwnPropertyDescriptor(global, "process")!;
     delete global.process;
+    if (standIn) Object.defineProperty(global, "process", { value: standIn, configurable: true });
     try {
         return run();
     } finally {
@@ -97,7 +99,11 @@ let post = s.object({ title: s.string() });
 
 describe("hotContent", () => {
     it("does nothing in a runtime with no global process", async () => {
-        await expect(withoutProcess(() => hotContent({}))).resolves.toBeUndefined();
+        await expect(withProcess(undefined, () => hotContent({}))).resolves.toBeUndefined();
+    });
+
+    it("does nothing in a runtime whose process has no environment", async () => {
+        await expect(withProcess({}, () => hotContent({}))).resolves.toBeUndefined();
     });
 
     it("loads and does nothing on a host without Node's built-in modules", async () => {
@@ -111,7 +117,9 @@ describe("hotContent", () => {
         try {
             let fresh = await import("./hot.ts");
 
-            await expect(withoutProcess(() => fresh.hotContent({}))).resolves.toBeUndefined();
+            await expect(
+                withProcess(undefined, () => fresh.hotContent({})),
+            ).resolves.toBeUndefined();
         } finally {
             vi.doUnmock("node:path");
         }
