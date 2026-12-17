@@ -11,7 +11,7 @@ export const pitlaneInstallation = await installAlternatives({ packages: ["pitla
 
 # Netlify
 
-Deploy a Remix 3 app to [Netlify](https://www.netlify.com) by publishing the client build as static files and serving everything else through one [Netlify Function](https://docs.netlify.com/build/functions/overview/) that wraps the built fetch handler. [`@netlify/vite-plugin`](https://www.npmjs.com/package/@netlify/vite-plugin) adds local emulation of the Netlify platform (Functions, Blobs, redirects, headers, environment variables, Image CDN) to `vite dev`.
+Deploy a Remix 3 app to [Netlify](https://www.netlify.com) by publishing the client build as static files and serving everything else through one [Netlify Function](https://docs.netlify.com/build/functions/overview/) that wraps the built fetch handler. [`@netlify/vite-plugin`](https://www.npmjs.com/package/@netlify/vite-plugin) adds local emulation of the Netlify platform (Blobs, redirects, headers, environment variables, Image CDN) to `vite dev`.
 
 <Callout kind="tip" title="Start from the template">
 
@@ -36,13 +36,21 @@ import netlify from "@netlify/vite-plugin";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-    plugins: [remix(), netlify()],
+    plugins: [
+        remix(),
+        netlify({
+            functions: { enabled: false },
+            edgeFunctions: { enabled: false },
+        }),
+    ],
 });
 ```
 
 <Callout kind="info" title="Who serves what in dev">
 
-Keep [`remix()`](/package/vite-plugin-remix/function/remix)'s default [`serverHandler: true`](/package/vite-plugin-remix/interface/RemixPluginOptions#serverhandler) here. Netlify's plugin emulates platform primitives around the dev server. SSR itself is still served by your app's fetch handler.
+Keep [`remix()`](/package/vite-plugin-remix/function/remix)'s default [`serverHandler: true`](/package/vite-plugin-remix/interface/RemixPluginOptions#serverhandler) here. In dev, your app's fetch handler renders every page from source.
+
+The [server function](#the-server-function) wraps the production build in `dist/ssr`, so this config turns off Netlify's Functions emulation. Left on, that emulation bundles the function when the dev server starts. Before your first build the server exits; after one, every request gets the last build instead of your sources. The app has no Edge Functions either, so turning off their emulation costs nothing and keeps the dev server running. The plugin still emulates Blobs, redirects, headers, environment variables, and the Image CDN. A function you add to `netlify/functions` runs once deployed but not in dev.
 
 </Callout>
 
