@@ -126,12 +126,13 @@ function block(node: Content): string {
     }
 }
 
+/** Phrasing as Markdown: its prose with every run of whitespace as one space, its code spans as written. */
 function inline(nodes: Content[]): string {
-    return nodes.map(phrase).join("").replace(/\s+/g, " ").trim();
+    return nodes.map(phrase).join("").trim();
 }
 
 function phrase(node: Content): string {
-    if (node.type === "text") return markdownText(node.value);
+    if (node.type === "text") return markdownText(node.value.replace(/\s+/g, " "));
     if (node.type !== "element") return "";
 
     let inner = () => node.children.map(phrase).join("");
@@ -147,7 +148,7 @@ function phrase(node: Content): string {
         case "del":
             return `~~${inner()}~~`;
         case "br":
-            return "\n";
+            return " ";
         case "img":
             return `![${markdownText(String(node.properties?.alt ?? ""))}](${markdownDestination(String(node.properties?.src ?? ""))})`;
         case "a": {
@@ -163,9 +164,21 @@ function phrase(node: Content): string {
     }
 }
 
+/**
+ * A CommonMark code span that reads back as `text`: delimited by one backtick more than its longest
+ * run of them, and padded with a space where a reader would otherwise join an edge backtick to the
+ * delimiter or strip one space from each end.
+ */
 function codeSpan(text: string): string {
-    let ticks = text.includes("`") ? "``" : "`";
-    return `${ticks}${text}${ticks}`;
+    let ticks = "`".repeat(longestBacktickRun(text) + 1);
+    let padded =
+        /^`|`$/.test(text) || (text.startsWith(" ") && text.endsWith(" ") && /[^ ]/.test(text));
+    let padding = padded ? " " : "";
+    return `${ticks}${padding}${text}${padding}${ticks}`;
+}
+
+function longestBacktickRun(text: string): number {
+    return Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length));
 }
 
 /**
@@ -178,8 +191,7 @@ function fence(node: Element): string {
     let code = lines.length
         ? lines.map(line => textContent(line).replace(/\n$/, "")).join("\n")
         : textContent(node).replace(/\n$/, "");
-    let longest = Math.max(0, ...(code.match(/`+/g) ?? []).map(run => run.length));
-    let ticks = "`".repeat(Math.max(3, longest + 1));
+    let ticks = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
     let info = [
         typeof language === "string" && language !== "text" ? language : "",
         typeof title === "string" ? `title=${JSON.stringify(title)}` : "",
