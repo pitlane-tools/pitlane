@@ -3,8 +3,10 @@ name: Test
 # Pull requests only. A push to a branch with an open pull request fires both
 # `push` and `pull_request`, under different refs, so listening to both ran the
 # whole matrix twice per push and queued twice the macOS jobs the plan's
-# concurrency cap allows. Every branch gets a pull request before its first
-# review, so `pull_request` alone still tests every revision anyone reviews.
+# concurrency cap allows. A branch is tested once it has a pull request, and
+# GitHub holds `pull_request` runs while a pull request has merge conflicts, so
+# a conflicted revision is tested after the conflict is resolved, which is also
+# the first moment it could merge.
 on:
     pull_request:
 
