@@ -1,40 +1,25 @@
-# Allowed commit scopes, one per line. Blank lines and `#` comment lines are
-# ignored. A trailing comment on a scope line is not: `tools/check-scoped-commit.ts`
-# compares the whole trimmed line, so `theme  # ...` would stop matching `theme`.
+# This project's commit scopes, one per line. Blank lines and # comments are ignored.
 #
-# This file is the only list. The check has no built-in scopes; it also accepts
-# the name of a real proposal file — `proposals/<NNNN>-<slug>.md` is the scope
-# `<NNNN>-<slug>` — so feature work needs no entry here.
+# `workbench commits check` also accepts Workbench's process scopes (agents, ci, decision, deps,
+# docs, guides, policy, release, rules, skills, templates, treewide, vision) and the
+# name of any proposal file: `proposals/<NNNN>-<slug>.md` is the scope `<NNNN>-<slug>`, so
+# feature work needs no entry here. `workbench commits scopes` lists them all.
 #
-# Prefer the narrowest scope that accurately describes the change. Add a scope
-# in the same commit that first needs it.
+# Prefer the narrowest scope that accurately describes the change. Add a scope in the same
+# commit that first needs it. In this repository, `docs` is the published site and its pages
+# under docs/app/content/, and `release` is reserved for version-only commits (see
+# .agents/rules/pitlane-pull-requests-and-releases.md).
 
-# The record
-proposal
-policy
-decision
-
-# Documentation: pages under docs/app/content/, and the published site
-guides
-docs
-
-# Repository tooling and automation
+# Repository tooling and automation: tools/, and the repo toolchain itself — mise.toml, hk.pkl,
+# .env.schema, .oxfmtrc.jsonc, .oxlintrc.jsonc, tsconfig.json
 tools
-ci
+tooling
 
-# Agent process infrastructure
-agents
-skills
-rules
-templates
+# The git hooks hk.pkl defines
 hooks
 
-# Project overview and direction
+# The project overview
 readme
-vision
-
-# A genuinely repository-wide change with no narrower home
-treewide
 
 # Implemented packages, packages/<name>
 assets
@@ -63,14 +48,5 @@ typedoc
 # packages/mdx-checker, the headless MDX typecheck harness behind docs:mdx
 mdx-checker
 
-# Version-only commits. See AGENTS.md: a commit that also changes code or prose
-# takes the scope of what it changes.
-release
-
-# The repo toolchain itself: mise.toml, hk.pkl, fnox.toml, .oxfmtrc.jsonc,
-# .oxlintrc.jsonc, tsconfig.json
-tooling
-
-# Dependency upgrades, and housekeeping with no narrower home
-deps
+# Housekeeping with no narrower home
 chore

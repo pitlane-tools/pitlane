@@ -2,11 +2,11 @@
 id: policy.0010
 title: Keep Third-Party Types out of Public Declarations
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Keep Third-Party Types out of Public Declarations
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

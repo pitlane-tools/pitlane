@@ -2,11 +2,11 @@
 id: policy.0006
 title: Keep Bundler Integration at a Vite Plugin Subpath
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Keep Bundler Integration at a Vite Plugin Subpath
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

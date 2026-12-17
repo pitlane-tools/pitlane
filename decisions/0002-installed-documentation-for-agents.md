@@ -2,11 +2,11 @@
 id: decision.0002
 title: Installed Documentation for Agents
 status: accepted
-established-by: pull-request.55
-supersedes: []
 ---
 
 # Installed Documentation for Agents
+
+Established by pull request [#55](https://github.com/pitlane-tools/pitlane/pull/55).
 
 ## Summary
 

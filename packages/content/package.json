@@ -1,6 +1,6 @@
 {
     "name": "@pitlane/content",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "description": "Schema-validated content collections for Remix.",
     "keywords": [
         "content",
@@ -75,7 +75,7 @@
     },
     "devDependencies": {
         "@types/node": "^25.5.0",
-        "remix": "3.0.0",
+        "remix": "3.3.0",
         "satteri": "^0.10.5",
         "tsdown": "^0.23.4",
         "typescript": "^7.0.2",

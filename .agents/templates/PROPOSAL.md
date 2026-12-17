@@ -12,21 +12,24 @@ supersedes: []
 # <Title>
 
 <!--
-Delete this instruction and replace every <placeholder>. A proposal is the durable
-specification for one change; write for someone without the pull-request conversation.
+Delete this instruction and replace every <placeholder>. A proposal is the durable record
+of one change: why it is needed, what it changes in the project's current specifications,
+policies, and decisions, and how. Write for someone without the pull-request conversation.
+Link the current sources the change affects rather than restating complete contracts; once
+the change is complete, the proposal is history and those sources hold the requirements.
 
 Lifecycle:
 - `draft` — Phase 2 proposal development with the human; may carry clarification markers.
 - `awaiting-implementation` — Phase 3 implementation may begin.
-- `active-review` — Phase 4 human evaluation; readiness is posted and the pull request is ready.
+- `active-review` — Phase 4 human evaluation; the readiness report is posted. The pull request became ready earlier, when the complete, verified implementation was pushed.
 - `returned-for-revisions` — Phase 4 human feedback returned the work to Phase 2 or Phase 3.
-- `accepted` — Phase 5 vision update, merge, and any requested release are underway.
-- `implemented` — the accepted implementation and final records are committed in the feature pull request before merge. Merge and any requested release remain separate.
+- `accepted` — Phase 5 vision update, merge, and release are underway.
+- `implemented` — the accepted implementation and final records are committed in the feature pull request before merge. Merge and any required release remain separate.
 - `rejected` — the human declined the change; retained as a record.
 - `withdrawn` — the author pulled it; retained as a record.
 - `superseded` — a later proposal replaced it; retained as a record.
 Normal path: `draft` → `awaiting-implementation` → `active-review` → `accepted` → `implemented`.
-Who decides: the human decides `awaiting-implementation`, `returned-for-revisions`, `accepted`, and `rejected`. At the end of Phase 3, `reviewing-an-implementation` alone moves the proposal to `active-review` while posting the readiness report and making the pull request ready. After acceptance, the agent moves `implemented` in that same pull request before merge. The human may ask the agent to make an edit — deciding is the part an agent must never do alone. Permission to begin implementing is `awaiting-implementation`, never `accepted`.
+Who decides: the human decides `awaiting-implementation`, `returned-for-revisions`, `accepted`, and `rejected`. Once the complete implementation is verified and pushed, mark the pull request ready while the proposal remains `awaiting-implementation`. At the end of Phase 3, `reviewing-an-implementation` moves the proposal to `active-review` and posts the readiness report. After acceptance, the agent moves `implemented` in that same pull request before merge. The human may ask the agent to make an edit — deciding is the part an agent must never do alone. Permission to begin implementing is `awaiting-implementation`, never `accepted`.
 
 -->
 
@@ -36,6 +39,7 @@ Who decides: the human decides `awaiting-implementation`, `returned-for-revision
 Write no more than 50 words. The proposal list displays this out of context, so name
 the change and its value plainly. It does not need to flow into the next section.
 -->
+
 <What changes and why it matters.>
 
 ## Motivation
@@ -50,15 +54,18 @@ current workaround. Do not propose a solution; establish why the problem is wort
 ## Domain grounding
 
 <!--
-Record the knowledge needed to judge this proposal on the problem's own terms.
+Record the knowledge necessary to evaluate this proposal on the problem's own
+terms.
 
-Keep established facts, repository observations, inference, and open uncertainty
-distinct, and link primary or authoritative sources for important external claims.
+Distinguish established facts from repository observations, inferences, and
+remaining uncertainties. Link primary or authoritative sources for important
+external claims.
 
-This section describes the world the solution has to fit. It is not an implementation
-plan. When the change needs no independent research, say so and why rather than
-filling the subsections with generic claims. Write "None" for uncertainty once it is
-resolved.
+This section explains the world the proposed solution must fit. It is not an
+implementation plan.
+
+If no independent domain research is needed, state why rather than filling the
+subsections with generic claims. Use “None” for remaining uncertainty when resolved.
 -->
 
 ### Established context
@@ -83,9 +90,9 @@ resolved.
 After grounding in the domain, inspect the closest thing that already does this: a
 package under packages/, a demo, an earlier attempt, or prior art elsewhere.
 
-Say what it demonstrates, what deserves to be preserved, and what is incidental,
-compromised, or wrong. Existing behavior is evidence of what happens today, not
-authority about the domain. State plainly when there is no relevant baseline.
+Describe what it demonstrates, what should be preserved, and what appears to be
+incidental, compromised, or incorrect. Existing behavior is evidence, not
+authority. If there is no relevant baseline, state that explicitly.
 -->
 
 <The closest usable baseline and what can be learned from it.>
@@ -105,10 +112,16 @@ they clarify the pitch. This is an overview, not a complete specification.
 ## Detailed design
 
 <!--
-Specify behavior, interfaces, data, failures, boundary cases, and operational constraints.
-Someone who is not the author must be able to implement it without asking questions; tests derive from this section.
+Link each current source this change affects (API contract documentation, declarations or
+schemas, feature files, reference prose, policies, decisions) and specify what changes in it:
+behavior, interfaces, data, failures, boundary cases, and operational constraints. Name any
+necessary information that has no current home. Link requirements that stay the same instead
+of restating them. Someone who is not the author must be able to revise those sources and
+implement the change without asking questions.
+For a user interface, specify what the user can do, find out, and is told; leave its look and feel to the running UI.
 -->
 
+- <Current source, linked>: <what this change does to it>.
 - When <trigger or input>, <actor or system> <required behavior>.
 - If <error or boundary condition>, <observable result>.
 - <Data, configuration, migration, or operational requirement.>
@@ -116,8 +129,8 @@ Someone who is not the author must be able to implement it without asking questi
 ## Acceptance criteria
 
 <!--
-Usually delete this section. Detailed design is what tests derive from, and restating it as a
-checklist duplicates the specification in a form that drifts from it.
+Usually delete this section. Detailed design already describes the change and the current
+specifications state the result; restating either as a checklist creates a copy that drifts.
 
 Keep it only when the change has discrete outcomes that Detailed design cannot express naturally
 — a structural change touching many independent things, or a migration with separable steps.
@@ -168,7 +181,7 @@ belongs elsewhere unless this change requires it.
 
 <!--
 Name deliberate exclusions and why. Defects discovered while writing this proposal that fall outside
-scope are filed in Beads, not folded in; use .agents/skills/tracking-work/.
+scope are filed in Beads, not folded in; use the tracking-work skill.
 -->
 
 - <Excluded work and reason it is excluded.>
@@ -177,8 +190,7 @@ scope are filed in Beads, not folded in; use .agents/skills/tracking-work/.
 
 <!--
 Choose the artifact from the preview table that exercises this change and explain why it is the cheapest
-realistic one. A human must exercise changed behavior, not merely inspect prose or a screenshot; use .agents/skills/reviewing-an-implementation/.
-A pure refactor with no exercisable surface records that no preview applies, and why.
+realistic one. A human must exercise changed behavior, not merely inspect prose or a screenshot; use the reviewing-an-implementation skill. For a pure refactor with no exercisable surface, state why no preview applies.
 -->
 
 - Artifact: <preview artifact>
@@ -187,11 +199,11 @@ A pure refactor with no exercisable surface records that no preview applies, and
 ## Policies and decisions checked
 
 <!--
-Read every relevant entry in policies/ and decisions/, then state how this proposal honors each.
+Read every relevant entry in policies/ and decisions/, then state how this proposal honors each, or which one it revises or retires.
 “None” is permissible only after actually reading both directories; record conflicts rather than silently departing from them.
 -->
 
-- <policy-or-decision-id> — <how this proposal honors it>
+- <policy-or-decision-id> — <how this proposal honors, revises, or retires it>
 
 ## Future directions
 

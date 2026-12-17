@@ -2,11 +2,11 @@
 id: policy.0005
 title: Use Web-Standard Types in Public APIs
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Use Web-Standard Types in Public APIs
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

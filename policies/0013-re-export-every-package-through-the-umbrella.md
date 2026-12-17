@@ -2,11 +2,11 @@
 id: policy.0013
 title: Re-export Every Package Through the Umbrella
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Re-export Every Package Through the Umbrella
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

@@ -2,11 +2,11 @@
 id: policy.0014
 title: Import by Audience in Documentation
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Import by Audience in Documentation
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

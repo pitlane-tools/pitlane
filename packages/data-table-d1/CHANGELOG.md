@@ -1,5 +1,22 @@
 # @pitlane/data-table-d1
 
+## 0.4.0
+
+### Minor Changes
+
+- 0774f8a: Requires Remix 3.3. Rows now read the same as through Remix's SQLite driver: `json()` columns come back parsed, `boolean()` columns as `true` or `false`, and `timestamp()` columns as `Date` objects. A `Date` is written as UTC text in SQLite's `current_timestamp` format, including in raw `sql` statements and `batch()`, where D1 previously rejected it.
+
+    Two query builder fixes come with the SQL compiler from Remix 3.3. An upsert with a separate `update` object now writes those values into the columns it names; before, they were bound to the inserted columns. `orderBy()` now rejects a direction other than `asc` or `desc` instead of copying it into the SQL.
+
+    Code that compared these columns with `1`, `0`, or JSON text should compare with the decoded values. Code that wrote `JSON.stringify()` output to a `json()` column should pass the value itself, because Remix 3.3 encodes JSON on write.
+
+## 0.3.1
+
+### Patch Changes
+
+- 81804f5: The API reference and installed declarations now document every public export and the methods on the interfaces you implement or call: the `Collection`, `Entry`, loader, and builder methods of `@pitlane/content`, `CrawlTarget.fetch`, the `D1Binding` methods, and `font.family()` and `font.weight()`. No behavior changed.
+- 43917ef: The README and `generateD1Migrations` reference now explain how to apply generated SQL with Cloudflare's `cf d1 migrations apply --dir` command. Migration generation and the SQL file format are unchanged.
+
 ## 0.3.0
 
 ### Minor Changes

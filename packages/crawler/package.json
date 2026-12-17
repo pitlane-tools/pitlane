@@ -1,6 +1,6 @@
 {
     "name": "@pitlane/crawler",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "In-memory route crawling and static path discovery for Remix.",
     "keywords": [
         "crawl",
@@ -38,7 +38,7 @@
     },
     "devDependencies": {
         "@types/node": "^25.5.0",
-        "remix": "3.0.0",
+        "remix": "3.3.0",
         "tsdown": "^0.23.4",
         "typescript": "^7.0.2",
         "vitest": "^5.0.5"

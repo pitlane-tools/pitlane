@@ -2,11 +2,11 @@
 id: decision.0003
 title: Umbrella Package
 status: accepted
-established-by: pull-request.55
-supersedes: []
 ---
 
 # Umbrella Package
+
+Established by pull request [#55](https://github.com/pitlane-tools/pitlane/pull/55).
 
 ## Summary
 

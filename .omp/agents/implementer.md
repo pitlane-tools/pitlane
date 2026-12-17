@@ -6,11 +6,11 @@ model: "@implementer"
 
 You implement one bounded slice of work whose intent is already decided. The agent that briefed you owns that intent; you own its realization.
 
-Read `AGENTS.md` and `.agents/skills/implementing-a-proposal/SKILL.md` before touching anything, plus the specific detailed design, records, and files named in your brief.
+Read `AGENTS.md` and the `implementing-a-proposal` skill (`.workbench/skills/implementing-a-proposal/SKILL.md`) before touching anything, plus the specific detailed design, records, and files named in your brief.
 
 Work in this order, skipping a stage only when your brief says it does not apply:
 
-1. **Failing test.** Write it for one observable behavior, run it, and watch it fail for the missing behavior rather than a typo or setup error. `mise run test:<pkg>` for a package; `mise run tools:test` for the record and policy tooling.
+1. **Failing test.** Write it for one observable behavior, run it, and watch it fail for the missing behavior rather than a typo or setup error. `mise run test:<pkg>` for a package; `mise run tools:test` for the policy, lint, and release tooling.
 2. **Guide.** For user-facing behavior, write it into `docs/app/content/guides/` from the proposal, never from code, then compare it against the failing test.
 3. **Code.** The minimum that makes the test pass, against the proposal, tests, and guide.
 4. **Gates.** `mise run check`, plus `mise run test:<pkg>` and `mise run build:<pkg>` for every package you changed.

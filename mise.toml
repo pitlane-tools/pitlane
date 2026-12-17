@@ -1,22 +1,29 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # mise owns the task graph. Every other tool is invoked from a task here, so the
 # local gate and the CI gate cannot drift apart.
-#
-# `secrets` on a task is rejected by mise < 2026.10.4.
-min_version = "2026.10.4"
+min_version = "2026.11.9"
 
 [settings]
-# Required for `[secrets.fnox]` task grants.
-# A global or local-only setting does not travel to CI, so it is committed here.
-experimental = true
 # Keep mise.lock current as tools change; `mise lock --platform …` regenerates it.
 lockfile = true
+# The platforms mise.lock covers: the CI runners (Linux, macOS, Windows) and contributors' machines.
+# Without this, `mise install` on a newer mise adds its `-baseline` platforms to the lock.
+lockfile_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "linux-x64",
+    "linux-x64-musl",
+    "macos-arm64",
+    "macos-x64",
+    "windows-x64",
+]
 
 [tools]
+# The Workbench package: the `workbench` CLI and the process, rules, skills, and templates the
+# harnesses load from `.workbench`, which the postinstall hook below links to this release.
+"github:markmals/workbench" = "3.2.0"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
-fnox = "1.42.1"
-"1password" = "2.41.1" # provides `op`, the 1Password CLI fnox shells out to
 gh = "2.103.2"
 actionlint = "1.7.12"
 node = "26.12.1" # 26 or newer: every tools/*.ts runs on native type stripping
@@ -25,10 +32,12 @@ worktrunk = "0.81.0" # provides `wt`
 # Beads is not in the mise registry; the GitHub release backend installs the same
 # binary `brew install beads` does. Pin it: an older `bd` refuses to open a newer DB.
 "github:gastownhall/beads" = "1.3.2" # provides `bd`
-# One `.omp/tools/dynamic-workflows` test loads the workflow tool through Oh My Pi's
-# real custom-tool loader, and that loader only runs on Bun. Pinning it here is what
-# makes `mise run omp:test` work on a fresh clone and on a CI runner.
-bun = "1.3.9"
+# Varlock loads the variables `.env.schema` declares; a command that needs a credential runs
+# under `varlock run --`.
+"github:dmno-dev/varlock" = "1.25.0"
+
+[hooks]
+postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
 
 [env]
 # Locally installed CLIs — oxfmt, oxlint, tsdown, tsc, vite, vitest, vale, changeset —
@@ -39,25 +48,23 @@ bun = "1.3.9"
 # so `mise run docs:serve` and the deploy workflows can call `cf` by name.
 _.path = ["{{config_root}}/node_modules/.bin", "{{config_root}}/docs/cloudflare/node_modules/.bin"]
 
-# Secrets are resolved by fnox and granted per task with `secrets = [...]`.
-# Never list a secret in `[env]` — that would export it to every process.
-# This block must exist: without it `mise tasks validate` rejects a grant.
-[secrets.fnox]
-# profile = "dev"
-
 # ── The uniform surface ──────────────────────────────────────────────────────
 
 [tasks.setup]
-description = "Idempotent first-run bootstrap: dependencies, work tracker, git hooks"
+description = "Idempotent first-run bootstrap: dependencies, this machine's Beads replica, git hooks"
 depends = ["deps:install"]
 run = [
-    # `--skip-agents` stops bd from writing its own agent-instruction files; AGENTS.md
-    # documents the work tracker itself.
-    # `--skip-hooks` is load-bearing: without it `bd init` points core.hooksPath at
-    # .beads/hooks, and every hook hk installs is then ignored by git.
-    "bd init --init-if-missing --non-interactive --prefix pitlane --skip-agents --skip-hooks",
-    # Commit `.beads/issues.jsonl` so the work graph is reviewable in a diff.
+    # A clone restores this machine's replica from the remote's `refs/dolt/data`
+    # (`bd bootstrap` never replaces a replica that exists); only a repository without a
+    # Beads workspace creates one, since `bd init` here would start an unrelated history.
+    # `--skip-agents` stops bd from writing its own agent-instruction files; `--skip-hooks`
+    # is load-bearing: without it `bd init` points core.hooksPath at .beads/hooks, and
+    # every hook hk installs is then ignored by git.
+    "if [ -f .beads/config.yaml ]; then bd bootstrap --yes; else bd init --non-interactive --prefix pitlane --skip-agents --skip-hooks; fi",
+    # Commit `.beads/issues.jsonl` so the work graph is reviewable in a diff, and leave
+    # pushing the replica to the beads:sync task and the git hooks that run it.
     "bd config set export.auto true",
+    "bd config set dolt.auto-push false",
     # hk owns every git hook, beads included (see hk.pkl). Never run `bd hooks install`.
     "hk install --mise",
     # The vendored Remix skills used to be refreshed by a `postinstall` script. The
@@ -78,16 +85,46 @@ alias = "c"
 # The per-package suites are not here: they boot real Vite servers, workerd and
 # Chromium, and `.github/workflows/test.yml` runs them as a matrix. `mise run test`
 # runs them all locally when you want them.
-depends = ["docs:build", "docs:test", "docs:api:test", "tools:test", "omp:test", "policies"]
+depends = ["docs:build", "docs:test", "docs:api:test", "tools:test", "policies"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.validate]
-description = "Check proposals, policies and decisions against the record rules"
-run = "node tools/validate.ts"
+description = "Check the project's records and its Workbench setup"
+# `workbench project validate` reports `.changeset/config.json` for as long as pitlane releases
+# with Changesets (see .agents/rules/pitlane-pull-requests-and-releases.md), so that one
+# violation is expected and any other fails the task.
+run = [
+    "workbench records validate --output text",
+    '''
+    workbench project validate 2>/dev/null | node -e '
+    const { violations } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    const unexpected = violations.filter(v => v.path !== ".changeset/config.json");
+    for (const v of unexpected) console.error(`${v.path}: ${v.message}`);
+    if (unexpected.length > 0) process.exit(1);
+    console.log("The Workbench setup is valid; .changeset/config.json stays while Changesets releases.");
+    '
+    ''',
+]
 
 [tasks.status]
-description = "Where the work stands: current phase, next action, who acts"
-run = "node tools/status.ts"
+description = "Where the work stands: current phase, next action, who acts, and Beads"
+run = "workbench workflow status --output text"
+
+[tasks.doctor]
+description = "Check whether this machine and its agent shells are ready for this Workbench project"
+run = "workbench project doctor --output text"
+
+[tasks."beads:sync"]
+description = "Sync this machine's Beads replica with the project's remote"
+run = "workbench beads sync --output text"
+
+[tasks."beads:claim"]
+description = "Claim a Beads item as this machine and confirm the claim survived a sync: `mise run beads:claim -- <id>`"
+run = "workbench beads claim --output text"
+
+[tasks."beads:close"]
+description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
+run = "workbench beads close --output text"
 
 [tasks.fmt]
 alias = "f"
@@ -111,17 +148,10 @@ depends = ["docs:api"]
 run = ["tsc", "tsc --project docs/tsconfig.json", "tsc --project .typedoc/tsconfig.json"]
 
 [tasks."tools:test"]
-description = "The record and policy tooling's own node:test suites"
+description = "The policy, lint, and release tooling's own node:test suites"
 # The glob form, not `node --test tools/`: it names exactly what runs and does not
 # depend on the runner's directory-discovery rules.
 run = "node --test 'tools/*.test.ts' 'tools/policies/*.test.ts' 'tools/lint/*.test.ts'"
-
-[tasks."omp:test"]
-description = "The Oh My Pi `workflow` tool's own tests"
-# Vitest rather than `node --test`: these suites mock OMP's native-loading modules
-# with `vi.mock`/`vi.hoisted`, which `node:test` has no equivalent for. `--dir`
-# scopes Vitest to that tree so it never collects a package's suite.
-run = "vitest run --dir .omp/tools"
 
 [tasks.policies]
 description = "The repository policies in tools/policies/, over built packages and docs"

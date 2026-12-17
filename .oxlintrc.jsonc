@@ -19,7 +19,7 @@
         "typeCheck": true
     },
     // `tools/lint/pitlane.ts` is this repository's own rule set; policy.0006 is
-    // enforced there rather than in prose (see .agents/rules/enforcement-hierarchy.md).
+    // enforced there rather than in prose (see Workbench's enforcement-hierarchy rule).
     "jsPlugins": [
         "eslint-plugin-perfectionist",
         "eslint-plugin-prefer-let",

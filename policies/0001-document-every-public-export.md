@@ -2,11 +2,11 @@
 id: policy.0001
 title: Document Every Public Export
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Document Every Public Export
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

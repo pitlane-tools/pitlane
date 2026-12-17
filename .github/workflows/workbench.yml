@@ -1,0 +1,35 @@
+# Workbench's check on every pull request: Scoped Commits subjects. Knope's release pull request,
+# from the `release` branch of this repository, is exempt; a fork's branch named `release` is not
+# Knope's, so it is checked.
+#
+# Workbench's change-file check is not here. Pitlane releases with Changesets, so the `changeset`
+# job in test.yml requires a Changesets note instead (see
+# .agents/rules/pitlane-pull-requests-and-releases.md).
+
+name: Workbench
+
+on:
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: workbench-${{ github.head_ref }}
+    cancel-in-progress: true
+
+jobs:
+    checks:
+        name: Commits
+        if: github.head_ref != 'release' || github.event.pull_request.head.repo.full_name != github.repository
+        runs-on: ubuntu-latest
+        env:
+            BASE_SHA: ${{ github.event.pull_request.base.sha }}
+            HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: jdx/mise-action@v5
+            - name: Check commit subjects
+              run: workbench commits check "$BASE_SHA" "$HEAD_SHA"

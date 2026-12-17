@@ -2,11 +2,11 @@
 id: policy.0012
 title: Try a New Package Before Extending One
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Try a New Package Before Extending One
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

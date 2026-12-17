@@ -2,11 +2,11 @@
 id: policy.0003
 title: Keep Version-Specific Guidance in Installed Documentation
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Keep Version-Specific Guidance in Installed Documentation
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 

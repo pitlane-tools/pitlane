@@ -15,3 +15,8 @@ task:
         implementer: "@implementer"
         reframer: "@reframer"
         adversary: "@adversary"
+
+# The Workbench package: its rules and skills. This list replaces a user-level `extensions:`
+# list rather than adding to it; `.omp/extensions/` is still discovered on its own.
+extensions:
+    - ./.workbench

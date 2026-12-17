@@ -2,11 +2,11 @@
 id: policy.0004
 title: Write Documentation That Stands Alone as Markdown
 status: active
-established-by: pull-request.87
-supersedes: []
 ---
 
 # Write Documentation That Stands Alone as Markdown
+
+Established by pull request [#87](https://github.com/pitlane-tools/pitlane/pull/87).
 
 ## Introduction
 
