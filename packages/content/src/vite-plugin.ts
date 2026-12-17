@@ -251,7 +251,7 @@ async function markdownHeadings(collections: Record<string, LoadedEntry[]>) {
 
     let [satteri, { headings }] = await Promise.all([import("satteri"), import("./satteri.ts")]);
     for (let { collection, entry } of markdown) {
-        let result = await satteri.markdownToHtml(entry.body!.source, {
+        let result = satteri.markdownToHtml(entry.body!.source, {
             features: { frontmatter: true },
             mdastPlugins: [headings()],
         });
