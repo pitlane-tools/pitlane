@@ -12,6 +12,11 @@ interface EnvironmentBuildOptions {
     rolldownOptions?: { input?: unknown };
 }
 
+/** Vite 8 reads `rolldownOptions` natively and `rollupOptions` as its alias. */
+function hasInput(build: EnvironmentBuildOptions | undefined): boolean {
+    return Boolean(build?.rolldownOptions?.input ?? build?.rollupOptions?.input);
+}
+
 export interface BuildPluginOptions {
     clientEntry: string | false;
     serverEntry: string;
@@ -45,16 +50,10 @@ export function build({
                 let environments = userConfig.environments as
                     | Record<string, { build?: EnvironmentBuildOptions }>
                     | undefined;
-                // Vite 8 reads `rolldownOptions` natively and `rollupOptions`
-                // as its alias, so an input under either is the user's.
-                let client = environments?.client?.build;
-                let ssr = environments?.ssr?.build;
-                let hasUserClientInput = Boolean(
-                    client?.rolldownOptions?.input ?? client?.rollupOptions?.input,
-                );
-                let hasUserServerInput = Boolean(
-                    ssr?.rolldownOptions?.input ?? ssr?.rollupOptions?.input,
-                );
+                // Every environment inherits a top-level build input.
+                let hasTopLevelInput = hasInput(userConfig.build);
+                let hasUserClientInput = hasTopLevelInput || hasInput(environments?.client?.build);
+                let hasUserServerInput = hasTopLevelInput || hasInput(environments?.ssr?.build);
                 let rootOutDir = userConfig.build?.outDir ?? "dist";
 
                 return {

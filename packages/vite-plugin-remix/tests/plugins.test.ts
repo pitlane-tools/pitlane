@@ -144,6 +144,26 @@ describe("remix() build inputs", () => {
             });
         },
     );
+
+    it.each([
+        { key: "rollupOptions", maps: "on", options: {} },
+        { key: "rollupOptions", maps: "off", options: { assets: { chunkImportMap: false } } },
+        { key: "rolldownOptions", maps: "on", options: {} },
+        { key: "rolldownOptions", maps: "off", options: { assets: { chunkImportMap: false } } },
+    ] as const)(
+        "leaves a top-level build.$key input to every environment, chunk import maps $maps",
+        async ({ key, options }) => {
+            // Vite hands a top-level build input down to every environment.
+            let overrides: InlineConfig = {
+                build: { [key]: { input: { worker: "app/custom.ts" } } },
+            };
+
+            expect(await environmentInputs(options, overrides)).toEqual({
+                client: { worker: "app/custom.ts" },
+                ssr: { worker: "app/custom.ts" },
+            });
+        },
+    );
 });
 
 describe("remix() environment defaults", () => {
