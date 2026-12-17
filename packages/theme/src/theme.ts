@@ -25,6 +25,7 @@ import {
     collectTokens,
     kebabSegment,
     mentionedVarNames,
+    referenceTarget,
     replaceVarReferences,
     ThemeError,
 } from "./tokens.ts";
@@ -109,9 +110,15 @@ export interface ThemeResult<T> {
      * a reference into it, and the new path decides the new custom
      * property name, so a projection may also reshape and rename.
      *
+     * A selected token that references another keeps naming that token's
+     * custom property, so the projection must keep the referenced token
+     * under its original path.
+     *
      * @param projection - A callback returning the schema and tokens to keep
      * @returns A new theme
      * @throws ThemeError when the projection holds no `tokens` group
+     * @throws ThemeError when a selected token references a token the
+     * projection drops, or whose path the projection gives a different value
      */
     select<const P extends ThemeInit>(projection: (base: TokenTree<T>) => P): ThemeResult<P>;
 }
@@ -239,7 +246,7 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
                 ".select(base => ({ schema: { … }, tokens: { … } }))",
             );
             let projected = reroot(next.tokens, byVarName) as Tokens;
-            assertNoDroppedReferences(projected, byVarName);
+            assertReferencesKept(next.tokens, projected, byVarName);
             return compile({
                 schema: next.schema,
                 tokens: projected,
@@ -408,12 +415,20 @@ function resolveRaw(varName: string, declared: Map<string, string>): string {
 }
 
 /**
- * A projected value may itself be a `var()` reference to a token the projection
- * left behind, which the cascade would resolve to nothing. The reference is
- * detectable because its variable belonged to the theme being projected from.
+ * A projected value may itself mention a `var()` of the theme being projected
+ * from, and it keeps that variable's name. The reference holds only while the
+ * projection declares the variable as the same token: left behind, the cascade
+ * resolves it to nothing, and given another value, it silently points there.
  */
-function assertNoDroppedReferences(tokens: Tokens, sourceByVarName: Map<string, Entry>): void {
-    let kept = new Set<string>();
+function assertReferencesKept(
+    projection: Tokens,
+    projected: Tokens,
+    sourceByVarName: Map<string, Entry>,
+): void {
+    // Each variable the projection declares, and whether it is still the source
+    // token of that name, which needs the projection to reference that token
+    // under its own path.
+    let kept = new Map<string, boolean>();
 
     let walkValues = (node: unknown, path: readonly string[]) => {
         if (typeof node === "object" && node !== null && !Array.isArray(node)) {
@@ -424,25 +439,33 @@ function assertNoDroppedReferences(tokens: Tokens, sourceByVarName: Map<string, 
         // checked as well as a whole-value reference.
         for (let varName of mentionedVarNames(node)) {
             let source = sourceByVarName.get(varName);
-            if (source !== undefined && !kept.has(source.varName)) {
+            if (source === undefined) continue;
+            let same = kept.get(varName);
+            if (same === undefined) {
                 throw new ThemeError(
                     `"${path.join(".")}" references "${source.key}", which the projection dropped`,
+                );
+            }
+            if (!same) {
+                throw new ThemeError(
+                    `"${path.join(".")}" references "${source.key}", which the projection replaced with a different value`,
                 );
             }
         }
     };
 
     // Two passes: the first records which variables the projection still
-    // declares, the second checks every value against that set.
+    // declares, the second checks every value against them.
     let record = (node: unknown, path: readonly string[]) => {
         if (typeof node === "object" && node !== null && !Array.isArray(node)) {
             for (let [key, value] of Object.entries(node)) record(value, [...path, key]);
             return;
         }
-        kept.add(`--${path.map(kebabSegment).join("-")}`);
+        let varName = `--${path.map(kebabSegment).join("-")}`;
+        kept.set(varName, referenceTarget(node) === varName);
     };
-    record(tokens, []);
-    walkValues(tokens, []);
+    record(projection, []);
+    walkValues(projected, []);
 }
 
 function buildAccessor(entries: readonly Entry[]): unknown {

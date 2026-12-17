@@ -348,6 +348,25 @@ describe("select", () => {
         ).toThrow(/references "color.white", which the projection dropped/);
     });
 
+    it("fails when the projection gives a selected reference's target name to another value", () => {
+        let source = createTheme({
+            schema: { color: s.color(), accent: s.color() },
+            tokens: { color: { white: "#fff" }, accent: { red: "#f00" } },
+        }).extend(base => ({
+            schema: { color: s.color() },
+            tokens: { color: { page: base.color.white } },
+        }));
+        let rebinding = () =>
+            source.select(base => ({
+                schema: { color: s.color() },
+                tokens: { color: { white: base.accent.red, page: base.color.page } },
+            }));
+        expect(rebinding).toThrow(ThemeError);
+        expect(rebinding).toThrow(
+            '"color.page" references "color.white", which the projection replaced with a different value',
+        );
+    });
+
     it("composes with extend", () => {
         let next = theme
             .select(t => ({
