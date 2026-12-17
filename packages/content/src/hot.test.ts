@@ -6,7 +6,7 @@ import type { BrowserHmrChannel, FileEvent } from "./hot.ts";
 import type { ContentLoader, LoadedEntry } from "./types.ts";
 
 import { createContent } from "./content.ts";
-import { watchCollections } from "./hot.ts";
+import { hotContent, watchCollections } from "./hot.ts";
 
 /**
  * A loader whose entries can be rewritten between loads, so a test can change
@@ -78,6 +78,24 @@ function fakeChannel() {
 }
 
 let post = s.object({ title: s.string() });
+
+describe("hotContent", () => {
+    it("does nothing in a runtime with no global process", async () => {
+        let global = globalThis as { process?: unknown };
+        let descriptor = Object.getOwnPropertyDescriptor(global, "process")!;
+        let watching: Promise<void>;
+        // Gone only for the call itself, which reaches its guard synchronously:
+        // the test runner needs `process` back before anything else runs.
+        delete global.process;
+        try {
+            watching = hotContent({});
+        } finally {
+            Object.defineProperty(global, "process", descriptor);
+        }
+
+        await expect(watching).resolves.toBeUndefined();
+    });
+});
 
 describe("watchCollections", () => {
     it("watches nothing until a collection is read", async () => {
