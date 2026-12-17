@@ -65,9 +65,10 @@ describe("generateD1Migrations", () => {
     });
 
     it("removes generated files whose migration is gone", async () => {
-        await mkdir(to, { recursive: true });
-        await writeFile(path.join(to, "20259999000000_deleted.sql"), "select 1;");
+        await migration("20259999000000", "deleted", "select 1;");
         await migration("20260101000000", "kept", "select 1;");
+        await generateD1Migrations({ from, to });
+        await rm(path.join(from, "20259999000000_deleted"), { recursive: true });
 
         await generateD1Migrations({ from, to });
 
@@ -82,6 +83,42 @@ describe("generateD1Migrations", () => {
         await generateD1Migrations({ from, to });
 
         expect((await readdir(to)).sort()).toEqual(["20260101000000_kept.sql", "README.md"]);
+    });
+
+    it("leaves a hand-written numbered migration alone", async () => {
+        await mkdir(to, { recursive: true });
+        await writeFile(path.join(to, "0001_manual.sql"), "create table manual (id integer);\n");
+        await migration("20260101000000", "create", "create table posts (id integer);");
+
+        await generateD1Migrations({ from, to });
+
+        expect((await readdir(to)).sort()).toEqual([
+            "0001_manual.sql",
+            "20260101000000_create.sql",
+        ]);
+        expect(await readFile(path.join(to, "0001_manual.sql"), "utf8")).toBe(
+            "create table manual (id integer);\n",
+        );
+    });
+
+    it("refuses to overwrite a file it did not generate, before changing anything", async () => {
+        await migration("20260101000000", "first", "create table old_first (id integer);");
+        await migration("20260101000001", "gone", "create table gone (id integer);");
+        await generateD1Migrations({ from, to });
+        await writeFile(
+            path.join(to, "20260102000000_manual.sql"),
+            "create table manual (id integer);\n",
+        );
+        let before = await snapshot();
+
+        await migration("20260101000000", "first", "create table new_first (id integer);");
+        await rm(path.join(from, "20260101000001_gone"), { recursive: true });
+        await migration("20260102000000", "manual", "create table generated (id integer);");
+
+        await expect(generateD1Migrations({ from, to })).rejects.toThrow(
+            path.join(to, "20260102000000_manual.sql"),
+        );
+        expect(await snapshot()).toEqual(before);
     });
 
     it("refuses an empty source directory rather than emptying the output", async () => {
