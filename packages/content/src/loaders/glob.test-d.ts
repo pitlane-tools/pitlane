@@ -8,12 +8,41 @@ import { glob } from "./glob.ts";
 /** Stands in for a plugin package, such as `satteri-expressive-code`. */
 declare function highlighter(): HastPluginEntry;
 
+declare let production: boolean;
+
 describe("glob's satteri option", () => {
     it("accepts the plugin list the content guide passes", () => {
         expectTypeOf(glob).toBeCallableWith({
             pattern: "**/*.md",
             base: "app/content/blog",
             satteri: { hastPlugins: [highlighter()] },
+        });
+    });
+
+    it("accepts a plugin left out with false, null, or undefined, as Sätteri does", () => {
+        expectTypeOf(glob).toBeCallableWith({
+            pattern: "**/*.md",
+            satteri: {
+                mdastPlugins: [null, undefined],
+                hastPlugins: [production && highlighter()],
+            },
+        });
+    });
+
+    it("rejects a plugin that is not an object or a function", () => {
+        expectTypeOf(glob).toBeCallableWith({
+            pattern: "**/*.md",
+            satteri: {
+                // @ts-expect-error A plugin is a definition or a factory, never its name.
+                mdastPlugins: ["misspelled-plugin"],
+            },
+        });
+        expectTypeOf(glob).toBeCallableWith({
+            pattern: "**/*.md",
+            satteri: {
+                // @ts-expect-error `true` does not leave a plugin out; only `false` does.
+                hastPlugins: [true],
+            },
         });
     });
 

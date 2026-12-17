@@ -18,11 +18,18 @@ import { read } from "./read.ts";
  * frontmatter parsing stays on.
  */
 export interface SatteriOptions {
-    /** Entries for Sätteri's `mdastPlugins` option, in run order. */
-    mdastPlugins?: readonly unknown[];
-    /** Entries for Sätteri's `hastPlugins` option, in run order. */
-    hastPlugins?: readonly unknown[];
-    /** Sätteri's parser feature toggles, such as `{ math: true }`. */
+    /**
+     * Entries for Sätteri's `mdastPlugins` option, in run order: plugins,
+     * plugin factories, nested lists, or `false`, `null`, or `undefined` for a
+     * plugin left out.
+     */
+    mdastPlugins?: readonly (object | false | null | undefined)[];
+    /** Entries for Sätteri's `hastPlugins` option, in run order, as for `mdastPlugins`. */
+    hastPlugins?: readonly (object | false | null | undefined)[];
+    /**
+     * Sätteri's parser feature toggles, such as `{ math: true }`. The keys pass
+     * to Sätteri unchecked, and Sätteri ignores one it does not know.
+     */
     features?: object;
     /**
      * Handed to every plugin as `context.fileURL`. It is the same URL for
