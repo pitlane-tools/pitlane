@@ -9,8 +9,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { Application } from "typedoc";
+import ts from "typescript";
 
 import type { ReferenceEntry } from "./lib/manifest.ts";
+
+import { defaultImportName } from "./lib/theme.ts";
 
 let fixture = path.join(import.meta.dirname, "fixtures", "reexports");
 let entryPoints = ["index", "loaders", "hot"].map(name => path.join(fixture, "src", `${name}.ts`));
@@ -60,6 +63,19 @@ function manifest(root: string): ReferenceEntry[] {
 
 function withoutCompatibilityAnchors(markdown: string): string {
     return markdown.replace(/<a id="[^"]*"><\/a>/g, "");
+}
+
+/** Whether `name` is one identifier that strict code with `await` reserved, as a module is, can bind. */
+function isModuleBinding(name: string): boolean {
+    if (!/^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u.test(name)) return false;
+    try {
+        // The engine is the authority on which names a module can bind.
+        // oxlint-disable-next-line typescript/no-implied-eval
+        new Function(`"use strict"; return async () => { let ${name}; };`);
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 test("proposal.0004: every top-level export gets one page at <module>/<kind>/<name>", async t => {
@@ -295,6 +311,28 @@ test("a default export's page imports it by default, under its module's last pat
     let page = read(root, "style-sheet/variable/default.md");
     assert.match(page, /^import styleSheet from "@fixture\/pkg\/style-sheet";$/m);
     assert.doesNotMatch(page, /\{ default \}/);
+});
+
+test("a default import's name is prefixed with an underscore when its module's last segment is not a bindable identifier", () => {
+    assert.equal(defaultImportName("@fixture/pkg/class"), "_class");
+    assert.equal(defaultImportName("@fixture/pkg/default"), "_default");
+    assert.equal(defaultImportName("@fixture/pkg/123"), "_123");
+    assert.equal(defaultImportName("@fixture/pkg/style-sheet"), "styleSheet");
+});
+
+test("for any module's last segment, a default import's name is a bindable identifier", () => {
+    let keywords = Array.from(
+        { length: ts.SyntaxKind.LastKeyword - ts.SyntaxKind.FirstKeyword + 1 },
+        (_, index) => ts.tokenToString(ts.SyntaxKind.FirstKeyword + index)!,
+    );
+    let assertBindable = (segment: string) => {
+        let name = defaultImportName(`@fixture/pkg/${segment}`);
+        assert.ok(isModuleBinding(name), `${segment} → ${name}`);
+    };
+    for (let word of [...keywords, "eval", "arguments"]) assertBindable(word);
+    fc.assert(fc.property(fc.stringMatching(/^[\w$.~-]{1,12}$/), assertBindable), {
+        seed: 1350,
+    });
 });
 
 test("a function-typed parameter shows each callback parameter's type, linked", async t => {

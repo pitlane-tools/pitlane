@@ -178,7 +178,7 @@ export class SymbolThemeContext extends MarkdownThemeContext {
 
 // The `content.begin` hook: how a symbol page's declaration is imported,
 // through every public module that exports it. A default export is imported
-// by default, bound to its module's last path segment in camel case
+// by default, under the name `defaultImportName` gives it
 // (`import manifest from "@pitlane/assets/manifest";`).
 export function importBlock(context: MarkdownThemeContext): string {
     let { model } = context.page;
@@ -191,14 +191,29 @@ export function importBlock(context: MarkdownThemeContext): string {
         ? "import type"
         : "import";
     let lines = modules.exportsOf(model).map(({ module, name }) => {
-        let binding = name === "default" ? defaultBinding(module.name) : `{ ${name} }`;
+        let binding = name === "default" ? defaultImportName(module.name) : `{ ${name} }`;
         return `${keyword} ${binding} from "${module.name}";`;
     });
     return ["```ts", ...lines, "```"].join("\n");
 }
 
-function defaultBinding(module: string): string {
-    return module
+// Names a module cannot bind: the reserved words, those strict mode adds,
+// `await`, and `eval` and `arguments`.
+const UNBINDABLE = new Set(
+    `break case catch class const continue debugger default delete do else enum export extends
+    false finally for function if import in instanceof new null return super switch this throw
+    true try typeof var void while with yield let static implements interface package private
+    protected public await eval arguments`.split(/\s+/),
+);
+
+/**
+ * The name a default import binds: its module's last path segment in camel
+ * case, prefixed with `_` when that is not a name a module can bind
+ * (`@pitlane/assets/manifest` is `manifest`; a module ending in `class` is `_class`).
+ */
+export function defaultImportName(module: string): string {
+    let name = module
         .slice(module.lastIndexOf("/") + 1)
-        .replace(/[^\w$]+(.)/g, (_, next: string) => next.toUpperCase());
+        .replace(/[^\p{ID_Continue}$]+(.?)/gu, (_, next: string) => next.toUpperCase());
+    return /^[\p{ID_Start}$_]/u.test(name) && !UNBINDABLE.has(name) ? name : `_${name}`;
 }
