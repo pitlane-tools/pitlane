@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import * as s from "remix/data-schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BrowserHmrChannel, FileEvent } from "./hot.ts";
 import type { ContentLoader, LoadedEntry } from "./types.ts";
@@ -77,23 +77,44 @@ function fakeChannel() {
     };
 }
 
+/**
+ * Calls `run` with the global `process` removed. It is back before anything
+ * else runs, because the test runner needs it, so `run` sees the gap only up
+ * to its first `await`.
+ */
+function withoutProcess<T>(run: () => T): T {
+    let global = globalThis as { process?: unknown };
+    let descriptor = Object.getOwnPropertyDescriptor(global, "process")!;
+    delete global.process;
+    try {
+        return run();
+    } finally {
+        Object.defineProperty(global, "process", descriptor);
+    }
+}
+
 let post = s.object({ title: s.string() });
 
 describe("hotContent", () => {
     it("does nothing in a runtime with no global process", async () => {
-        let global = globalThis as { process?: unknown };
-        let descriptor = Object.getOwnPropertyDescriptor(global, "process")!;
-        let watching: Promise<void>;
-        // Gone only for the call itself, which reaches its guard synchronously:
-        // the test runner needs `process` back before anything else runs.
-        delete global.process;
-        try {
-            watching = hotContent({});
-        } finally {
-            Object.defineProperty(global, "process", descriptor);
-        }
+        await expect(withoutProcess(() => hotContent({}))).resolves.toBeUndefined();
+    });
 
-        await expect(watching).resolves.toBeUndefined();
+    it("loads and does nothing on a host without Node's built-in modules", async () => {
+        // A Worker without `nodejs_compat` has neither `node:` modules nor a
+        // global `process`. Refusing the module stands in for the first, and a
+        // fresh registry puts that refusal inside the import below.
+        vi.resetModules();
+        vi.doMock("node:path", () => {
+            throw new Error('No such module "node:path"');
+        });
+        try {
+            let fresh = await import("./hot.ts");
+
+            await expect(withoutProcess(() => fresh.hotContent({}))).resolves.toBeUndefined();
+        } finally {
+            vi.doUnmock("node:path");
+        }
     });
 });
 

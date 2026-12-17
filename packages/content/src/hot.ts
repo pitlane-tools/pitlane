@@ -7,8 +7,6 @@
  *
  * @module
  */
-import * as path from "node:path";
-
 import { contentRoot } from "./prebuild.ts";
 import { HOT_COLLECTION } from "./symbols.ts";
 
@@ -59,9 +57,10 @@ interface HotCollection {
  * Call it once, beside `createContent`, and leave it in for production: it
  * does nothing unless `remix/node-hmr` is supervising the process, which is
  * what a `dev` command does and a production server does not. That is also why
- * the import below is loaded on demand. `remix/node-hmr/runtime` is Node-only
- * and can only be imported by a supervised child, so a static import would
- * follow this module into a Worker bundle.
+ * nothing Node-only is imported until the guard passes. `remix/node-hmr/runtime`
+ * can only be imported by a supervised child, and a Worker without
+ * `nodejs_compat` has no `node:` modules at all, so a static import of either
+ * would fail this module on the very hosts it is meant to do nothing on.
  *
  * @param content The object `createContent` returned.
  *
@@ -89,6 +88,9 @@ export async function watchCollections(
     channel: BrowserHmrChannel,
     root: string,
 ): Promise<void> {
+    // On demand, for the reason given on `hotContent`: importing this module
+    // has to work on a host with no `node:` modules.
+    let path = await import("node:path");
     /** Which collection each watched file belongs to, so an event finds its owner. */
     let owners = new Map<string, Set<HotCollection>>();
 
