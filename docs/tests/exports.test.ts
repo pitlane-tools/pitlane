@@ -40,15 +40,20 @@ function article(body: string, heading = "Prerendering") {
     return `<article><h1 id="top">${heading}<a class="doc-heading__anchor" href="#top"></a></h1>${body}</article>`;
 }
 
-/** What a Markdown reader finds in a paragraph of `code` between two words of prose. */
-function exportedCodeSpan(code: string) {
-    let html = code.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    let { body } = exportDocument(hmr, article(`<p>Use <code>${html}</code> here.</p>`), link);
+/** What a Markdown reader finds in the exported paragraph `html`: each phrase's kind and text. */
+function exportedParagraph(html: string) {
+    let { body } = exportDocument(hmr, article(`<p>${html}</p>`), link);
     let root = markdownToMdast(body);
     assert.ok("children" in root);
     let paragraph = root.children[0]!;
     assert.ok("children" in paragraph, body);
     return paragraph.children.map(child => [child.type, "value" in child ? child.value : null]);
+}
+
+/** What a Markdown reader finds in a paragraph of `code` between two words of prose. */
+function exportedCodeSpan(code: string) {
+    let html = code.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    return exportedParagraph(`Use <code>${html}</code> here.`);
 }
 
 test("links to published pages lead to their Markdown, absolute, keeping the fragment", () => {
@@ -186,19 +191,44 @@ test("a single-setup page has no build mode, and its one heading is its title", 
     );
 });
 
-test("for any code text, an exported code span reads back as exactly that text", () => {
-    let character = fc.constantFrom(..."a7 \t`*_\\<&|${}[]é".split(""), "\u00a0");
+test("for any code text, an exported code span reads back as that text with each line ending as a space", () => {
+    let character = fc.constantFrom(..."a7 \t\n`*_\\<&|${}[]é".split(""), "\u00a0");
     let code = fc.array(character, { minLength: 1, maxLength: 12 }).map(chars => chars.join(""));
     fc.assert(
         fc.property(code, text => {
             assert.deepEqual(exportedCodeSpan(text), [
                 ["text", "Use "],
-                ["inlineCode", text],
+                ["inlineCode", text.replace(/\n/g, " ")],
                 ["text", " here."],
             ]);
         }),
         { seed: 1360 },
     );
+});
+
+test("a code span holding a line ending keeps its table row whole", () => {
+    let { body } = exportDocument(
+        hmr,
+        article("<table><tr><th>Call</th></tr><tr><td><code>a\nb</code></td></tr></table>"),
+        link,
+    );
+    let root = markdownToMdast(body);
+    assert.ok("children" in root);
+    let [table] = root.children;
+    assert.ok(table?.type === "table", body);
+    assert.deepEqual(
+        table.children.map(row =>
+            row.children.map(cell =>
+                cell.children.map(child => [child.type, "value" in child ? child.value : null]),
+            ),
+        ),
+        [[[["text", "Call"]]], [[["inlineCode", "a b"]]]],
+    );
+});
+
+test("prose whitespace collapses to one space across line breaks and element boundaries", () => {
+    assert.deepEqual(exportedParagraph("a<br> b"), [["text", "a b"]]);
+    assert.deepEqual(exportedParagraph("a <span> b</span>"), [["text", "a b"]]);
 });
 
 test("an exported code span keeps backticks at its edges and the spaces inside it", () => {

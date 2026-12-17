@@ -126,37 +126,52 @@ function block(node: Content): string {
     }
 }
 
-/** Phrasing as Markdown: its prose with every run of whitespace as one space, its code spans as written. */
+/** Phrasing's Markdown in pieces: prose, and code spans, which collapsing prose whitespace must not reach. */
+type Phrase = string | { code: string };
+
+/** Phrasing as one line of Markdown: each run of prose whitespace as one space, code spans as written. */
 function inline(nodes: Content[]): string {
-    return nodes.map(phrase).join("").trim();
+    let line = "";
+    let prose = "";
+    for (let piece of nodes.flatMap(phrase)) {
+        if (typeof piece === "string") {
+            prose += piece;
+        } else {
+            line += prose.replace(/\s+/g, " ") + piece.code;
+            prose = "";
+        }
+    }
+    return (line + prose.replace(/\s+/g, " ")).trim();
 }
 
-function phrase(node: Content): string {
-    if (node.type === "text") return markdownText(node.value.replace(/\s+/g, " "));
-    if (node.type !== "element") return "";
+function phrase(node: Content): Phrase[] {
+    if (node.type === "text") return [markdownText(node.value)];
+    if (node.type !== "element") return [];
 
-    let inner = () => node.children.map(phrase).join("");
+    let inner = () => node.children.flatMap(phrase);
     switch (node.tagName) {
         case "code":
-            return codeSpan(textContent(node));
+            return [{ code: codeSpan(textContent(node)) }];
         case "strong":
         case "b":
-            return `**${inner()}**`;
+            return ["**", ...inner(), "**"];
         case "em":
         case "i":
-            return `_${inner()}_`;
+            return ["_", ...inner(), "_"];
         case "del":
-            return `~~${inner()}~~`;
+            return ["~~", ...inner(), "~~"];
         case "br":
-            return " ";
+            return ["\n"];
         case "img":
-            return `![${markdownText(String(node.properties?.alt ?? ""))}](${markdownDestination(String(node.properties?.src ?? ""))})`;
+            return [
+                `![${markdownText(String(node.properties?.alt ?? ""))}](${markdownDestination(String(node.properties?.src ?? ""))})`,
+            ];
         case "a": {
-            if (classList(node).includes("doc-heading__anchor")) return "";
+            if (classList(node).includes("doc-heading__anchor")) return [];
             let text = inner();
             let href = node.properties?.href;
-            return text && typeof href === "string"
-                ? `[${text}](${markdownDestination(href)})`
+            return text.some(piece => piece !== "") && typeof href === "string"
+                ? ["[", ...text, `](${markdownDestination(href)})`]
                 : text;
         }
         default:
@@ -165,16 +180,18 @@ function phrase(node: Content): string {
 }
 
 /**
- * A CommonMark code span that reads back as `text`: delimited by one backtick more than its longest
- * run of them, and padded with a space where a reader would otherwise join an edge backtick to the
- * delimiter or strip one space from each end.
+ * A CommonMark code span that reads back as `text`, with each line ending in it as the space a
+ * reader takes it for: delimited by one backtick more than its longest run of them, and padded with
+ * a space where a reader would otherwise join an edge backtick to the delimiter or strip one space
+ * from each end.
  */
 function codeSpan(text: string): string {
-    let ticks = "`".repeat(longestBacktickRun(text) + 1);
+    let code = text.replace(/\n/g, " ");
+    let ticks = "`".repeat(longestBacktickRun(code) + 1);
     let padded =
-        /^`|`$/.test(text) || (text.startsWith(" ") && text.endsWith(" ") && /[^ ]/.test(text));
+        /^`|`$/.test(code) || (code.startsWith(" ") && code.endsWith(" ") && /[^ ]/.test(code));
     let padding = padded ? " " : "";
-    return `${ticks}${padding}${text}${padding}${ticks}`;
+    return `${ticks}${padding}${code}${padding}${ticks}`;
 }
 
 function longestBacktickRun(text: string): number {
