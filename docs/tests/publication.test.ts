@@ -247,15 +247,19 @@ test("every published page names its Markdown in its head; the 404 page names no
 test("every page starts its browser runtime only once the whole document is parsed", async () => {
     for (let url of ["/", ...pages.map(page => page.url), "/404"]) {
         let file = url.endsWith("/") ? `${url}index.html` : `${url}.html`;
-        let head = elements(htmlToHast(await published(file)), "head")[0]!;
-        let modules = elements(head, "script").filter(
+        let modules = elements(htmlToHast(await published(file)), "script").filter(
             script => script.properties?.type === "module",
         );
-        assert.equal(modules.length, 1, `${url} loads one module script`);
-        // Without `async` a module script is deferred: hydration reads the body,
-        // every client entry's boundary, and the data after them, so it cannot
-        // start while the document is still arriving.
-        assert.equal(modules[0]!.properties.async, undefined, url);
+        let entries = modules.filter(script =>
+            /^\/assets\/entry\.browser-[\w-]+\.js$/.test(String(script.properties.src)),
+        );
+        assert.equal(entries.length, 1, `${url} loads the browser entry once`);
+        // Without `async` a module script, wherever it sits, is deferred:
+        // hydration reads the body, every client entry's boundary, and the data
+        // after them, so it cannot start while the document is still arriving.
+        for (let script of modules) {
+            assert.equal(script.properties.async, undefined, `${url}: ${script.properties.src}`);
+        }
     }
 });
 
