@@ -12,6 +12,7 @@ import type {
 } from "./types.ts";
 
 import { createContent } from "./content.ts";
+import { ContentError } from "./parse.ts";
 import { closePrebuild, openPrebuild } from "./prebuild.ts";
 
 /** A `ContentLoader` over entries held in memory, so a test never touches disk. */
@@ -265,6 +266,63 @@ describe("a LiveLoader collection", () => {
         }));
 
         expect(await content.blog.getEntry("missing")).toBeUndefined();
+    });
+
+    it("rejects a read that returns one id twice, naming the collection and the id", async () => {
+        let content = createContent(c => ({
+            blog: c.collection({
+                loader: liveLoader([
+                    { id: "a", data: { title: "one" } },
+                    { id: "a", data: { title: "two" } },
+                ]),
+                schema: title,
+            }),
+        }));
+
+        let error = await failure(content.blog.getCollection());
+
+        expect(error).toBeInstanceOf(ContentError);
+        expect(error.message).toBe('Duplicate entry id "a" in collection "blog".');
+    });
+
+    it("names the collection when loadCollection throws before returning a promise", async () => {
+        let content = createContent(c => ({
+            blog: c.collection({
+                loader: {
+                    name: "throwing",
+                    loadCollection: () => {
+                        throw new Error("loader failed");
+                    },
+                    loadEntry: async () => undefined,
+                },
+                schema: title,
+            }),
+        }));
+
+        let error = await failure(content.blog.getCollection());
+
+        expect(error).toBeInstanceOf(ContentError);
+        expect(error.message).toBe('Failed to load collection "blog": loader failed');
+    });
+
+    it("names the collection when loadEntry throws before returning a promise", async () => {
+        let content = createContent(c => ({
+            blog: c.collection({
+                loader: {
+                    name: "throwing",
+                    loadCollection: async () => [],
+                    loadEntry: () => {
+                        throw new Error("loader failed");
+                    },
+                },
+                schema: title,
+            }),
+        }));
+
+        let error = await failure(content.blog.getEntry("a"));
+
+        expect(error).toBeInstanceOf(ContentError);
+        expect(error.message).toBe('Failed to load collection "blog": loader failed');
     });
 });
 

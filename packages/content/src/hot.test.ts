@@ -1,12 +1,12 @@
 import * as path from "node:path";
 import * as s from "remix/data-schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BrowserHmrChannel, FileEvent } from "./hot.ts";
 import type { ContentLoader, LoadedEntry } from "./types.ts";
 
 import { createContent } from "./content.ts";
-import { watchCollections } from "./hot.ts";
+import { hotContent, watchCollections } from "./hot.ts";
 
 /**
  * A loader whose entries can be rewritten between loads, so a test can change
@@ -77,7 +77,54 @@ function fakeChannel() {
     };
 }
 
+/**
+ * Calls `run` with the global `process` replaced by `standIn`, or removed when
+ * it is `undefined`. The real one is back before anything else runs, because
+ * the test runner needs it, so `run` sees the swap only up to its first
+ * `await`.
+ */
+function withProcess<T>(standIn: object | undefined, run: () => T): T {
+    let global = globalThis as { process?: unknown };
+    let descriptor = Object.getOwnPropertyDescriptor(global, "process")!;
+    delete global.process;
+    if (standIn) Object.defineProperty(global, "process", { value: standIn, configurable: true });
+    try {
+        return run();
+    } finally {
+        Object.defineProperty(global, "process", descriptor);
+    }
+}
+
 let post = s.object({ title: s.string() });
+
+describe("hotContent", () => {
+    it("does nothing in a runtime with no global process", async () => {
+        await expect(withProcess(undefined, () => hotContent({}))).resolves.toBeUndefined();
+    });
+
+    it("does nothing in a runtime whose process has no environment", async () => {
+        await expect(withProcess({}, () => hotContent({}))).resolves.toBeUndefined();
+    });
+
+    it("loads and does nothing on a host without Node's built-in modules", async () => {
+        // A Worker without `nodejs_compat` has neither `node:` modules nor a
+        // global `process`. Refusing the module stands in for the first, and a
+        // fresh registry puts that refusal inside the import below.
+        vi.resetModules();
+        vi.doMock("node:path", () => {
+            throw new Error('No such module "node:path"');
+        });
+        try {
+            let fresh = await import("./hot.ts");
+
+            await expect(
+                withProcess(undefined, () => fresh.hotContent({})),
+            ).resolves.toBeUndefined();
+        } finally {
+            vi.doUnmock("node:path");
+        }
+    });
+});
 
 describe("watchCollections", () => {
     it("watches nothing until a collection is read", async () => {

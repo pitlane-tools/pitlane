@@ -229,19 +229,27 @@ function liveCollection(name: string, schema: StandardSchemaV1, loader: LiveLoad
         } satisfies StoredEntry;
     }
 
+    /** Asks the loader, framing a throw before it returns the same as a rejection. */
+    async function ask<T>(query: () => Promise<T>) {
+        try {
+            return await query();
+        } catch (error) {
+            throw annotate(name, error);
+        }
+    }
+
     return {
         async getCollection(filter?: (entry: Entry<unknown>) => unknown) {
-            let live = await loader.loadCollection().catch((error: unknown) => {
-                throw annotate(name, error);
-            });
-            let entries = await Promise.all(live.map(validate));
-            return present(name, entries, filter);
+            let live = await ask(() => loader.loadCollection());
+            // Through a store for the duplicate check cached collections make:
+            // two entries with one id leave one of them unreachable by `getEntry`.
+            let store = collectionStore(name);
+            for (let entry of await Promise.all(live.map(validate))) store.set(entry);
+            return present(name, [...store.entries.values()], filter);
         },
         async getEntry(id: string | { id: string }) {
             let key = typeof id === "string" ? id : id.id;
-            let entry = await loader.loadEntry(key).catch((error: unknown) => {
-                throw annotate(name, error);
-            });
+            let entry = await ask(() => loader.loadEntry(key));
             if (!entry) return undefined;
             return view(name, await validate(entry));
         },

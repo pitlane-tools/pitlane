@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContentLoader, LoadedEntry, PrebuiltCollections } from "./types.ts";
 
 import { createContent } from "./content.ts";
+import { evaluated } from "./fixtures/components/evaluated.ts";
 import { headings } from "./satteri.ts";
 
 // Spelled literally rather than imported: this pins the published contract,
@@ -222,6 +223,12 @@ describe("render, on a runtime-resolved MDX entry that imports components", () =
         let html = await renderToString(jsxRuntime.jsx(Content, {}));
 
         expect(html).toContain("count 3");
+    });
+
+    it("imports modules from separate blocks in the order the document wrote them", async () => {
+        await post('import "./first.ts";\n\n# Title\n\nimport "./second.ts";\n');
+
+        expect(evaluated).toEqual(["first", "second"]);
     });
 
     it("renders several imported components", async () => {
