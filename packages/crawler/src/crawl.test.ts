@@ -795,7 +795,7 @@ describe("crawl(router)", () => {
                 await crawled(linksAt("/", ["/a%2Fb", "/a%5Cb", "/%2e%2e/x", "/%2e%2e%2fy"])),
             ).toEqual([
                 ["/", "/index.html"],
-                ["/%2e%2e%2fy", "/%2e%2e%2fy/index.html"],
+                ["/%2E%2E%2Fy", "/%2E%2E%2Fy/index.html"],
                 ["/a%2Fb", "/a%2Fb/index.html"],
                 ["/a%5Cb", "/a%5Cb/index.html"],
                 ["/x", "/x/index.html"],
@@ -823,6 +823,18 @@ describe("crawl(router)", () => {
                 ...hrefs.map(href => [href, `${href}/index.html`]),
             ]);
             expect(target.requested.toSorted()).toEqual(["/", ...hrefs]);
+        });
+
+        it("fetches a page once when paths differ only in the case of an escape kept encoded", async () => {
+            let target = linksAt("/", ["/a%2fb", "/a%2Fb", "/%5c", "/%5C", "/c%2Fd"]);
+
+            expect(await crawled(target, { paths: ["/", "/c%2fd"] })).toEqual([
+                ["/", "/index.html"],
+                ["/%5C", "/%5C/index.html"],
+                ["/a%2Fb", "/a%2Fb/index.html"],
+                ["/c%2Fd", "/c%2Fd/index.html"],
+            ]);
+            expect(target.requested.toSorted()).toEqual(["/", "/%5C", "/a%2Fb", "/c%2Fd"]);
         });
 
         it("fetches a path that ends in an escaped space as the path it yields", async () => {

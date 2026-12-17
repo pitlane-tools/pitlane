@@ -57,8 +57,9 @@ export interface CrawlOptions {
      * `/../escape` queues `/escape`. Percent-escapes are decoded, so `/über`
      * and `/%C3%BCber` are one path, written where a static host looks for it.
      * An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped,
-     * since decoding it would change which path is meant. A link that resolves
-     * to another origin is skipped.
+     * since decoding it would change which path is meant, and its hex digits
+     * are uppercased, so `/a%2fb` and `/a%2Fb` are one path. A link that
+     * resolves to another origin is skipped.
      *
      * @default true
      */
@@ -328,14 +329,18 @@ function resolveHref(href: string, baseUrl: string): string | null {
  * would change which path it means: `/` or `\` would split it, `.` or `..`
  * would climb a directory, `?`, `#`, or `%` would change the request built
  * from it, and a control character would be dropped from that request or is
- * no filename.
+ * no filename. A segment kept escaped has its escapes' hex digits uppercased,
+ * so `%2f` and `%2F` name one path, as RFC 3986 says they do.
  */
 function decodeSegment(segment: string): string {
     // A malformed escape comes back undecoded, and its `%` keeps it that way.
     let decoded = decodeLoosely(segment);
-    if (/[/\\?#%]/.test(decoded) || hasControlCharacter(decoded)) return segment;
-    if (decoded === "." || decoded === "..") return segment;
-    return decoded;
+    let keep =
+        /[/\\?#%]/.test(decoded) ||
+        hasControlCharacter(decoded) ||
+        decoded === "." ||
+        decoded === "..";
+    return keep ? segment.replace(/%[\da-f]{2}/gi, escape => escape.toUpperCase()) : decoded;
 }
 
 /**

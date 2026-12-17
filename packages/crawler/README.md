@@ -60,7 +60,7 @@ The first argument is anything with a `fetch(request: Request)` method: a `creat
 
 ### How a followed link resolves
 
-A followed link resolves against the page it appears on, the way a browser resolves it. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped, because decoding it would change which path is meant.
+A followed link resolves against the page it appears on, the way a browser resolves it. Its query string and fragment are dropped, so `/search?q=a` and `/about#team` queue `/search` and `/about`, and dot segments never climb above `/`. Percent-escapes are decoded, so `/über` and `/%C3%BCber` are the same path and land in `über/index.html`, where a static host looks for it. An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped, because decoding it would change which path is meant, and its hex digits are uppercased, so `/a%2fb` and `/a%2Fb` are one path.
 
 ### What spidering skips
 
