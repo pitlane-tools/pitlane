@@ -1,4 +1,5 @@
-import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { lstat, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -120,6 +121,52 @@ describe("generateD1Migrations", () => {
         );
         expect(await snapshot()).toEqual(before);
     });
+
+    it("leaves a numbered symlink alone, even to a generated file", async () => {
+        let elsewhere = path.join(root, "elsewhere");
+        await migration("20260101000000", "linked", "create table linked (id integer);");
+        await generateD1Migrations({ from, to: elsewhere });
+        await rm(path.join(from, "20260101000000_linked"), { recursive: true });
+        await migration("20260102000000", "create", "create table posts (id integer);");
+        let link = path.join(to, "20260101000000_linked.sql");
+        await mkdir(to, { recursive: true });
+        await symlink(path.join(elsewhere, "20260101000000_linked.sql"), link);
+
+        await generateD1Migrations({ from, to });
+
+        expect((await lstat(link)).isSymbolicLink()).toBe(true);
+    });
+
+    it("refuses to write through a symlink, even to a generated file", async () => {
+        let elsewhere = path.join(root, "elsewhere");
+        await migration("20260101000000", "create", "create table old (id integer);");
+        await generateD1Migrations({ from, to: elsewhere });
+        let target = path.join(elsewhere, "20260101000000_create.sql");
+        let before = await readFile(target, "utf8");
+        await mkdir(to, { recursive: true });
+        await symlink(target, path.join(to, "20260101000000_create.sql"));
+        await migration("20260101000000", "create", "create table new (id integer);");
+
+        await expect(generateD1Migrations({ from, to })).rejects.toThrow(
+            path.join(to, "20260101000000_create.sql"),
+        );
+        expect(await readFile(target, "utf8")).toBe(before);
+    });
+
+    it.skipIf(process.platform === "win32")(
+        "leaves a numbered FIFO alone without opening it",
+        async () => {
+            let fifo = path.join(to, "0001_hand_written.sql");
+            await mkdir(to, { recursive: true });
+            execFileSync("mkfifo", [fifo]);
+            await migration("20260101000000", "create", "create table posts (id integer);");
+
+            await generateD1Migrations({ from, to });
+
+            expect((await lstat(fifo)).isFIFO()).toBe(true);
+        },
+        2_000,
+    );
 
     it("refuses an empty source directory rather than emptying the output", async () => {
         await expect(generateD1Migrations({ from, to })).rejects.toThrow(/no migrations found/);
