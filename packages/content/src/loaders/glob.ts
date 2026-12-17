@@ -1,5 +1,3 @@
-import type { CompileOptions } from "satteri";
-
 import { extname, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -8,6 +6,35 @@ import type { ContentLoader, EntryBody, GenerateIdOptions, LoadedEntry } from ".
 import { filesystem } from "./filesystem.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { read } from "./read.ts";
+
+/**
+ * The Sätteri options `render()` compiles a {@link glob} entry's Markdown or
+ * MDX body with when it compiles at runtime. A body `contentLayer()` prebuilt
+ * was compiled by `vite-plugin-satteri` instead, and these options do nothing
+ * for it.
+ *
+ * They reach Sätteri as given, with three additions: `headings()` runs before
+ * the mdast plugins, `rawStyles()` runs after the hast plugins, and
+ * frontmatter parsing stays on.
+ */
+export interface SatteriOptions {
+    /** Entries for Sätteri's `mdastPlugins` option, in run order. */
+    mdastPlugins?: readonly unknown[];
+    /** Entries for Sätteri's `hastPlugins` option, in run order. */
+    hastPlugins?: readonly unknown[];
+    /** Sätteri's parser feature toggles, such as `{ math: true }`. */
+    features?: object;
+    /**
+     * Handed to every plugin as `context.fileURL`. It is the same URL for
+     * every entry the loader reads.
+     */
+    fileURL?: URL;
+    /**
+     * The data bag every compile starts from, which plugins read and write as
+     * `context.data`. It is one object, shared by every entry the loader reads.
+     */
+    data?: Record<string, unknown>;
+}
 
 /** One parsed file, before an id is derived for it or its data is validated. */
 interface Document {
@@ -52,7 +79,7 @@ export function glob(options: {
     pattern: string | string[];
     base?: string;
     generateId?: (options: GenerateIdOptions) => string;
-    satteri?: CompileOptions;
+    satteri?: SatteriOptions;
 }): ContentLoader {
     // Nothing is resolved here. `createContent` runs this factory at module
     // scope on every host, including the hosts that have no `process` to ask
@@ -82,7 +109,7 @@ export function glob(options: {
                 // `satteri` rides along on the entry because it configures
                 // rendering rather than loading, and `render()` is the only
                 // thing that reads it.
-                let stored: LoadedEntry & { satteri?: CompileOptions } = {
+                let stored: LoadedEntry & { satteri?: SatteriOptions } = {
                     id,
                     data: await context.parseData({ id, data: document.data, filePath }),
                     filePath,

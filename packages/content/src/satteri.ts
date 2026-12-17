@@ -9,15 +9,42 @@
  *
  * @module
  */
-import type {
-    HastPluginDefinition,
-    HastPluginEntry,
-    MdastPluginDefinition,
-    MdastPluginEntry,
-    MdxJsxAttributeNode,
-} from "satteri";
+import type { HastPluginDefinition, MdastPluginDefinition, MdxJsxAttributeNode } from "satteri";
 
 import type { Heading } from "./types.ts";
+
+/**
+ * What Sätteri tells a plugin about the document it is about to compile, as
+ * far as {@link headings} and {@link rawStyles} read it.
+ */
+export interface PluginContext {
+    /** `"mdx"` for an MDX document, `"markdown"` for a Markdown one. */
+    readonly sourceFormat: string;
+    /** The document's source, without a leading byte order mark. */
+    readonly source: string;
+    /**
+     * The document's data bag, which the compile hands back as `result.data`.
+     * {@link headings} publishes its list here as `headings`.
+     */
+    readonly data: Record<string, unknown>;
+}
+
+/**
+ * A plugin for Sätteri's `mdastPlugins` option, which works on a document's
+ * Markdown syntax tree. Sätteri calls it once per compile and runs the
+ * definition it returns. The definition's visitors are Sätteri's API, so only
+ * its name is described here.
+ */
+export type MdastPlugin = (context: PluginContext) => { readonly name: string };
+
+/**
+ * A plugin for Sätteri's `hastPlugins` option, which works on a document's HTML
+ * syntax tree. Sätteri calls it once per compile and runs the definition it
+ * returns, or leaves the plugin out of that compile when it returns `false`.
+ * The definition's visitors are Sätteri's API, so only its name is described
+ * here.
+ */
+export type HastPlugin = (context: PluginContext) => { readonly name: string } | false;
 
 /**
  * The base slug for a heading that slugs to nothing at all, such as `## ***` or
@@ -177,7 +204,7 @@ function stringLiteralValue(source: string): string | undefined {
  * this module: a Worker bundle whose collections `contentLayer()` already prebuilt
  * would then have to resolve a native addon it can never load.
  */
-export function headings(): MdastPluginEntry {
+export function headings(): MdastPlugin {
     return factoryContext => {
         let collected: Heading[] = [];
         let taken = new Map<string, number>();
@@ -246,7 +273,7 @@ function unusedName(source: string, base: string): string {
  * would skip `escapeScriptTextContent`, which keeps a `</script>` inside a
  * string from ending the element early.
  */
-export function rawStyles(): HastPluginEntry {
+export function rawStyles(): HastPlugin {
     return factoryContext => {
         // Markdown serializes to an HTML string, where `<style>` is already
         // raw text. Only MDX becomes JSX that Remix renders, and an
