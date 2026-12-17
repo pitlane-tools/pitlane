@@ -494,6 +494,16 @@ describe("validation", () => {
         ).toThrow(/both produce the CSS variable --a-b/);
     });
 
+    it("throws for a reference cycle through a reference inside a value", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { a: "#fff", b: "#000" } },
+        }).extend(base => ({ tokens: { color: { b: lightDark(base.color.a, "#000") } } }));
+        expect(() =>
+            theme.extend(base => ({ tokens: { color: { a: lightDark(base.color.b, "#fff") } } })),
+        ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
+    });
+
     it("throws for a name containing a reserved character", () => {
         expect(() =>
             createTheme({ schema: { color: s.color() }, tokens: { color: { "a.b": "#fff" } } }),

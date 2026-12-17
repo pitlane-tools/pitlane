@@ -46,6 +46,19 @@ describe("fromDTCG", () => {
         );
     });
 
+    it("refuses a reference cycle between tokens that each declare their type", () => {
+        expect(() =>
+            createTheme(
+                fromDTCG({
+                    color: {
+                        a: { $type: "color", $value: "{color.b}" },
+                        b: { $type: "color", $value: "{color.a}" },
+                    },
+                }),
+            ),
+        ).toThrow(new ThemeError("Reference cycle: color.a → color.b → color.a"));
+    });
+
     it("rejects typography tokens", () => {
         expect(() => fromDTCG({ heading: { $type: "typography", $value: {} } })).toThrow(
             new ThemeError('"heading": typography tokens are not supported in v1'),

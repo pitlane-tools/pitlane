@@ -199,6 +199,7 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
     let ctx = referenceContext(byKey);
 
     let declarations = entries.map(entry => [entry.varName, declare(entry, ctx)] as const);
+    assertNoReferenceCycles(new Map(declarations), byVarName);
     let cssText = buildCssText(declarations, modeBlocks(init.modes, byKey, ctx));
 
     return {
@@ -206,7 +207,7 @@ function compile<T>(init: ResolvedInit): ThemeResult<T> {
         token: buildAccessor(entries) as TokenTree<T>,
         Theme: createThemeComponent(cssText, init) as ThemeComponent<T>,
         raw(ref) {
-            return resolveRaw(ref, byVarName, byKey, []);
+            return resolveRaw(ref, byVarName, byKey);
         },
         extend(patch) {
             let accessor = buildAccessor(entries) as never;
@@ -266,6 +267,31 @@ function declare(entry: Entry, ctx: SerializeContext): string {
     if (entry.kind === "scale") return serializeValue("dimension", entry.value, ctx, entry.key);
     if (entry.aliasOf !== undefined) return ctx.varRefFor(entry.aliasOf, entry.key, entry.type);
     return serializeValue(entry.type, entry.value, ctx, entry.key);
+}
+
+/**
+ * A reference cycle has no value: the cascade makes every custom property on
+ * it invalid. A cycle can run through a reference inside a larger value, such
+ * as a `light-dark()` argument, as well as through a whole-value alias.
+ */
+function assertNoReferenceCycles(
+    declared: Map<string, string>,
+    byVarName: Map<string, Entry>,
+): void {
+    let acyclic = new Set<string>();
+    let visit = (varName: string, chain: readonly string[]): void => {
+        if (acyclic.has(varName)) return;
+        let start = chain.indexOf(varName);
+        if (start !== -1) {
+            let cycle = [...chain.slice(start), varName].map(name => byVarName.get(name)!.key);
+            throw new ThemeError(`Reference cycle: ${cycle.join(" → ")}`);
+        }
+        for (let next of mentionedVarNames(declared.get(varName))) {
+            if (declared.has(next)) visit(next, [...chain, varName]);
+        }
+        acyclic.add(varName);
+    };
+    for (let varName of declared.keys()) visit(varName, []);
 }
 
 /**
@@ -348,26 +374,19 @@ function walkMode(
     }
 }
 
-function resolveRaw(
-    ref: string,
-    byVarName: Map<string, Entry>,
-    byKey: Map<string, Entry>,
-    chain: string[],
-): string {
+function resolveRaw(ref: string, byVarName: Map<string, Entry>, byKey: Map<string, Entry>): string {
     let match = REF_RE.exec(ref);
     let entry = match === null ? undefined : byVarName.get(match[1]!);
     if (entry === undefined) {
         throw new ThemeError(`"${ref}" was not minted by this theme`);
     }
-    if (chain.includes(entry.key)) {
-        throw new ThemeError(`Reference cycle: ${[...chain, entry.key].join(" → ")}`);
-    }
+    // Compilation refused every reference cycle, so following references ends.
     if (entry.kind === "typed" && entry.aliasOf !== undefined) {
         let target = byKey.get(entry.aliasOf);
         if (target === undefined) {
             throw new ThemeError(`"${entry.key}" references unknown token "${entry.aliasOf}"`);
         }
-        return resolveRaw(`var(${target.varName})`, byVarName, byKey, [...chain, entry.key]);
+        return resolveRaw(`var(${target.varName})`, byVarName, byKey);
     }
     if (entry.kind === "untyped") return entry.value;
 
@@ -380,7 +399,7 @@ function resolveRaw(
                 throw new ThemeError(`"${from}" references unknown token "${key}"`);
             }
             void expected;
-            return resolveRaw(`var(${target.varName})`, byVarName, byKey, [...chain, entry.key]);
+            return resolveRaw(`var(${target.varName})`, byVarName, byKey);
         },
     };
     let type = entry.kind === "scale" ? ("dimension" as TokenType) : entry.type;
