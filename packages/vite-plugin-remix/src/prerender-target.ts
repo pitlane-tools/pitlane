@@ -134,9 +134,12 @@ async function openPreviewTarget(ssrConfig: ResolvedConfig): Promise<PrerenderTa
     return {
         fetch(request) {
             let { pathname, search } = new URL(request.url);
+            // Resolved against the origin, a path like `//host/x` would name
+            // another host; appended to it, the path stays a path.
+            let url = new URL(`${origin}${pathname}${search}`);
             // In-process dispatch hands redirects to the crawler untouched, so
             // this transport must not resolve them either.
-            return fetch(new URL(pathname + search, origin), { redirect: "manual" });
+            return fetch(url, { redirect: "manual" });
         },
         viaPreviewServer: true,
         close: () => server.close(),
