@@ -21,8 +21,8 @@ function headingsOf(data: unknown) {
 }
 
 describe("headings", () => {
-    it("collects every heading with its depth, slug, and text", async () => {
-        let { data } = await markdownToHtml(
+    it("collects every heading with its depth, slug, and text", () => {
+        let { data } = markdownToHtml(
             "# Getting started\n\n## Install the package\n\n### Notes\n",
             plugins(),
         );
@@ -34,16 +34,16 @@ describe("headings", () => {
         ]);
     });
 
-    it("reads the text of a heading built from several inline nodes", async () => {
-        let { data } = await markdownToHtml("## Use `let` *not* var\n", plugins());
+    it("reads the text of a heading built from several inline nodes", () => {
+        let { data } = markdownToHtml("## Use `let` *not* var\n", plugins());
 
         expect(headingsOf(data)).toEqual([
             { depth: 2, slug: "use-let-not-var", text: "Use let not var" },
         ]);
     });
 
-    it("keeps the ids a heading already had on GitHub", async () => {
-        let { data } = await markdownToHtml(
+    it("keeps the ids a heading already had on GitHub", () => {
+        let { data } = markdownToHtml(
             "## Databases & Data Loading\n\n## Jenni’s Quesadillas\n\n## Hello World!\n\n## _Optimistic_ Mutations\n",
             plugins(),
         );
@@ -56,8 +56,8 @@ describe("headings", () => {
         ]);
     });
 
-    it("leaves every hyphen GitHub leaves, collapsing and trimming none", async () => {
-        let { data } = await markdownToHtml("## ...Hello, World! ---\n\n## ---\n", plugins());
+    it("leaves every hyphen GitHub leaves, collapsing and trimming none", () => {
+        let { data } = markdownToHtml("## ...Hello, World! ---\n\n## ---\n", plugins());
 
         expect(headingsOf(data)).toEqual([
             { depth: 2, slug: "hello-world----", text: "...Hello, World! ---" },
@@ -65,8 +65,8 @@ describe("headings", () => {
         ]);
     });
 
-    it("slugs a non-Latin heading from its own letters, not a counter", async () => {
-        let { data, html } = await markdownToHtml("## 日本語\n\n## Статья\n", plugins());
+    it("slugs a non-Latin heading from its own letters, not a counter", () => {
+        let { data, html } = markdownToHtml("## 日本語\n\n## Статья\n", plugins());
 
         expect(headingsOf(data)).toEqual([
             { depth: 2, slug: "日本語", text: "日本語" },
@@ -77,23 +77,23 @@ describe("headings", () => {
         expect(html).toContain('id="статья"');
     });
 
-    it("keeps every script of a mixed-script heading", async () => {
-        let { data } = await markdownToHtml("## Ångström 単位 v2\n", plugins());
+    it("keeps every script of a mixed-script heading", () => {
+        let { data } = markdownToHtml("## Ångström 単位 v2\n", plugins());
 
         expect(headingsOf(data)).toEqual([
             { depth: 2, slug: "ångström-単位-v2", text: "Ångström 単位 v2" },
         ]);
     });
 
-    it("falls back to a stable slug when a heading slugs to nothing", async () => {
-        let { data, html } = await markdownToHtml("## ***\n\n## 🎉\n", plugins());
+    it("falls back to a stable slug when a heading slugs to nothing", () => {
+        let { data, html } = markdownToHtml("## ***\n\n## 🎉\n", plugins());
 
         expect(headingsOf(data).map(heading => heading.slug)).toEqual(["heading", "heading-1"]);
         expect(html).not.toContain('id=""');
     });
 
-    it("suffixes a colliding slug so every anchor in a document is unique", async () => {
-        let { data } = await markdownToHtml(
+    it("suffixes a colliding slug so every anchor in a document is unique", () => {
+        let { data } = markdownToHtml(
             "## Notes\n\n## Notes\n\n## Notes-1\n\n## Notes\n",
             plugins(),
         );
@@ -106,14 +106,14 @@ describe("headings", () => {
         ]);
     });
 
-    it("sets each heading's id to its slug so an anchor link lands", async () => {
-        let { html } = await markdownToHtml("## Install the package\n", plugins());
+    it("sets each heading's id to its slug so an anchor link lands", () => {
+        let { html } = markdownToHtml("## Install the package\n", plugins());
 
         expect(html).toContain('id="install-the-package"');
     });
 
-    it("reads the visible text of inline HTML, not its tags", async () => {
-        let { data, html } = await markdownToHtml("## <span>Visible</span> text\n", plugins());
+    it("reads the visible text of inline HTML, not its tags", () => {
+        let { data, html } = markdownToHtml("## <span>Visible</span> text\n", plugins());
 
         expect(headingsOf(data)).toEqual([
             { depth: 2, slug: "visible-text", text: "Visible text" },
@@ -121,11 +121,11 @@ describe("headings", () => {
         expect(html).toContain('id="visible-text"');
     });
 
-    it("leaves image alt text out, keeping the spaces around the image", async () => {
+    it("leaves image alt text out, keeping the spaces around the image", () => {
         // GitHub and Astro both slug the text left once the image is gone and
         // trim nothing, so a heading ending in an image slugs with a trailing
         // hyphen there too.
-        let { data } = await markdownToHtml(
+        let { data } = markdownToHtml(
             "## [A](url) ![Cat photo](cat.png)\n\n## Built with ![Acme][logo] tools\n\n[logo]: acme.png\n",
             plugins(),
         );
@@ -136,8 +136,8 @@ describe("headings", () => {
         ]);
     });
 
-    it("reads a string-literal expression as the text it renders", async () => {
-        let { data } = await mdxToJs(
+    it("reads a string-literal expression as the text it renders", () => {
+        let { data } = mdxToJs(
             '## Hello {"world"}\n\n## The {"{"} character\n\n## {\'single\'} and {`template`}\n',
             plugins(),
         );
@@ -149,8 +149,8 @@ describe("headings", () => {
         ]);
     });
 
-    it("decodes the escapes of a string-literal expression as JavaScript does", async () => {
-        let { data } = await mdxToJs(
+    it("decodes the escapes of a string-literal expression as JavaScript does", () => {
+        let { data } = mdxToJs(
             String.raw`## {"it\"s"} {'it\'s'} {"caf\u00e9 \u{1F600} \x41\tB\0"} {"\q"}` + "\n",
             plugins(),
         );
@@ -160,8 +160,8 @@ describe("headings", () => {
         ]);
     });
 
-    it("leaves out an expression whose value is not a lone string literal", async () => {
-        let { data } = await mdxToJs(
+    it("leaves out an expression whose value is not a lone string literal", () => {
+        let { data } = mdxToJs(
             '## Sum {1 + 1}\n\n## Name {name}\n\n## Joined {"a" + "b"}\n\n## Template {`${name}`}\n\n## Invalid {"\\8"}\n',
             plugins(),
         );
@@ -175,14 +175,14 @@ describe("headings", () => {
         ]);
     });
 
-    it("reads expressions and text inside JSX elements and emphasis", async () => {
-        let { data } = await mdxToJs("## <Badge>new {\"in\"}</Badge> *v{'2'}*\n", plugins());
+    it("reads expressions and text inside JSX elements and emphasis", () => {
+        let { data } = mdxToJs("## <Badge>new {\"in\"}</Badge> *v{'2'}*\n", plugins());
 
         expect(headingsOf(data)).toEqual([{ depth: 2, slug: "new-in-v2", text: "new in v2" }]);
     });
 
-    it("exports the heading list from a compiled MDX module", async () => {
-        let { code } = await mdxToJs("# Title\n\n## Section\n", {
+    it("exports the heading list from a compiled MDX module", () => {
+        let { code } = mdxToJs("# Title\n\n## Section\n", {
             ...plugins(),
             jsxImportSource: "remix/component",
         });
@@ -254,8 +254,8 @@ describe("rawStyles", () => {
         expect(html).toContain("pre &gt; code");
     });
 
-    it("leaves a Markdown document alone, where a style element is already raw text", async () => {
-        let { html } = await markdownToHtml(`<style>${css}</style>\n`, {
+    it("leaves a Markdown document alone, where a style element is already raw text", () => {
+        let { html } = markdownToHtml(`<style>${css}</style>\n`, {
             hastPlugins: [rawStyles()],
         });
 

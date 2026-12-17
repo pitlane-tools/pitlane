@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as s from "remix/data-schema";
 import * as coerce from "remix/data-schema/coerce";
+import { defineMdastPlugin } from "satteri";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ContentLoader, LoadedEntry, StandardSchemaV1 } from "../types.ts";
@@ -226,12 +227,12 @@ describe("loaders.glob options.satteri", () => {
             base: `${fixtures}/blog`,
             satteri: {
                 mdastPlugins: [
-                    {
+                    defineMdastPlugin({
                         name: "spy",
                         heading(node, context) {
                             seen.push(context.textContent(node));
                         },
-                    },
+                    }),
                 ],
             },
         });

@@ -3,6 +3,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
     test: {
         include: ["**/*.test.ts"],
+        // The public types are part of the contract, so `*.test-d.ts` runs too.
+        typecheck: {
+            enabled: true,
+            checker: "tsc",
+            tsconfig: "tsconfig.json",
+        },
         // tests/ boots real in-process Vite builds and dev servers. Give each
         // file its own forked child and keep files sequential so watchers,
         // temp directories, and cwd never interleave.

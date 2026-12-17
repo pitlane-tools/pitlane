@@ -15,8 +15,8 @@
             "publicTypes": false
         },
         "satteri": {
-            "reason": "Compiles Markdown and MDX bodies; replacing it means writing a Markdown and MDX compiler, so it is an optional peer that prebuilt content never loads. Its types are a temporary exception: the October 2026 dependency audit (§4) recommends replacing `CompileOptions` and the `headings()` and `rawStyles()` return types with Pitlane-owned types, tracked in https://github.com/pitlane-tools/pitlane/issues/88.",
-            "publicTypes": true
+            "reason": "Compiles Markdown and MDX bodies; replacing it means writing a Markdown and MDX compiler, so it is an optional peer that prebuilt content never loads. Its types stay behind Pitlane-owned ones: `glob()`'s `satteri` option and the plugins `headings()` and `rawStyles()` return describe only what content reads and passes through.",
+            "publicTypes": false
         },
         "vite": {
             "reason": "`contentLayer()` at `@pitlane/content/vite-plugin` is a Vite plugin and has to run inside the application's own Vite, so Vite is an optional peer; the content runtime works without it.",
