@@ -36,10 +36,11 @@ export type PrerenderPaths = (
  * The paths to prerender: `true` for every static path in the route map, an
  * explicit list, or a function that computes one.
  *
- * Write each path the way the crawler resolves a link: starting with `/`,
- * decoded, and with no query string, fragment, or dot segment. `/about` and
- * `/über` qualify; `about`, `/search?q=a`, `/about#team`, and `/docs/../about`
- * fail the build before anything renders, with an error naming the path.
+ * Each path starts with `/` and has no query string, fragment, backslash, or
+ * dot segment, however it is spelled: `about`, `/search?q=a`, `/about#team`,
+ * and `/docs/../about` fail the build before anything renders, with an error
+ * naming the path. Percent-escapes are fine: `/caf%C3%A9` is written to
+ * `café/index.html`, where a static host looks for it.
  */
 export type PrerenderPathsOption = boolean | string[] | PrerenderPaths;
 
