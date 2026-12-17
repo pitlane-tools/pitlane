@@ -51,15 +51,15 @@ export interface CrawlOptions {
      * Follow `<a href>` and `<link rel="alternate">` to discover more paths.
      * Turn it off to fetch exactly the paths given.
      *
-     * A followed link resolves against the page it appears on, the way a
-     * browser resolves it, and loses its query string and fragment:
-     * `/search?q=a` and `/about#team` queue `/search` and `/about`, and
-     * `/../escape` queues `/escape`. Percent-escapes are decoded, so `/über`
-     * and `/%C3%BCber` are one path, written where a static host looks for it.
-     * An escaped `/`, `\`, `?`, `#`, `%`, or control character stays escaped,
-     * since decoding it would change which path is meant, and its hex digits
-     * are uppercased, so `/a%2fb` and `/a%2Fb` are one path. A link that
-     * resolves to another origin is skipped.
+     * A followed link's `href`, exactly as the page's HTML spells it, resolves
+     * against the page's path under the URL standard's rules, and loses its
+     * query string and fragment: `/search?q=a` and `/about#team` queue
+     * `/search` and `/about`, and `/../escape` queues `/escape`.
+     * Percent-escapes are decoded, so `/über` and `/%C3%BCber` are one path,
+     * written where a static host looks for it. An escaped `/`, `\`, `?`, `#`,
+     * `%`, or control character stays escaped, since decoding it would change
+     * which path is meant, and its hex digits are uppercased, so `/a%2fb` and
+     * `/a%2Fb` are one path. A link that resolves to another origin is skipped.
      *
      * @default true
      */
