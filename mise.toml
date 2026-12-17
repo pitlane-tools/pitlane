@@ -274,7 +274,7 @@ sources = [
     "../../docs/tsconfig.json",
     "!@gitignore",
 ]
-outputs = ["dist/**/*", "INDEX.md"]
+outputs = ["dist/**/*", "guides/**/*", "INDEX.md"]
 # The installed documentation goes after the bundle, which would otherwise empty
 # dist/ under the READMEs it just wrote.
 run = ["tsdown", "node scripts/check-dist.ts", "node scripts/docs.ts"]
