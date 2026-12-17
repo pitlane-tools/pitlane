@@ -95,6 +95,75 @@ describe("crawl(router)", () => {
         expect(fetches).toBe(0);
     });
 
+    it.each(["/search?q=a", "/about#team", "/../x", "/a/./b", "/%2e%2e/x", "/caf%C3%A9"])(
+        "rejects the starting path %s, which is not in resolved form, before fetching anything",
+        async pathname => {
+            let fetches = 0;
+            let target = {
+                fetch() {
+                    fetches++;
+                    return html("<html></html>");
+                },
+            };
+
+            await expect(
+                crawl(target, { paths: ["/", pathname], spider: false }).next(),
+            ).rejects.toThrow(JSON.stringify(pathname));
+            expect(fetches).toBe(0);
+        },
+    );
+
+    it("accepts a starting path already in resolved form", async () => {
+        let paths = ["/über", "/my page", "/a%2Fb", "/.well-known/x"];
+
+        expect(await crawled(linksAt("/", []), { paths, spider: false })).toEqual([
+            ["/.well-known/x", "/.well-known/x/index.html"],
+            ["/a%2Fb", "/a%2Fb/index.html"],
+            ["/my page", "/my page/index.html"],
+            ["/über", "/über/index.html"],
+        ]);
+    });
+
+    it("never yields a filepath outside the output directory for an accepted starting path", async () => {
+        let segment = fc.constantFrom(
+            "",
+            ".",
+            "..",
+            "%2e",
+            "%2E%2e",
+            "a\\..\\..",
+            "%2e%2e%2f",
+            "a%2Fb",
+            "%00",
+            "x#y",
+            "x?y",
+            "über",
+            "%C3%BC",
+            "page",
+        );
+        let pathname = fc
+            .array(segment, { maxLength: 6 })
+            .map(segments => `/${segments.join("/")}`);
+
+        await fc.assert(
+            fc.asyncProperty(pathname, async start => {
+                let results: [string, string][];
+                try {
+                    results = await crawled(linksAt("/", []), { paths: [start], spider: false });
+                } catch (error) {
+                    expect(error).toBeInstanceOf(TypeError);
+                    return;
+                }
+                for (let [, filepath] of results) {
+                    let relative = filepath.replace(/^\/+/, "");
+                    expect(path.posix.join("/out", relative)).toMatch(/^\/out\//);
+                    expect(path.win32.join("C:\\out", relative)).toMatch(/^C:\\out\\/);
+                }
+            }),
+            { seed: 5, numRuns: 300 },
+        );
+    });
+
     it("uses correct file paths based on content type", async () => {
         let router = createRouter();
         router.get("/", () => html("<html></html>"));

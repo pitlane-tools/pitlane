@@ -36,8 +36,11 @@ export interface CrawlResult {
  */
 export interface CrawlOptions {
     /**
-     * Paths to start from. Each starts with `/`; a path that does not throws
-     * before the first request.
+     * Paths to start from, each written the way {@link CrawlOptions.spider}
+     * resolves a link: starting with `/`, decoded, and with no query string,
+     * fragment, or dot segment. `/about`, `/über`, and `/my page` qualify;
+     * `about`, `/search?q=a`, `/about#team`, `/docs/../about`, and
+     * `/caf%C3%A9` throw before the first request, naming the path.
      *
      * @default ["/"]
      */
@@ -133,12 +136,17 @@ export async function* crawl(
         throw new RangeError(`crawl(): concurrency must be a positive integer, got ${concurrency}`);
     }
 
+    // A starting path that resolves to anything but itself would request one
+    // page and be written under another name, possibly outside the output
+    // directory.
     for (let pathname of paths) {
-        if (!pathname.startsWith("/")) {
-            throw new TypeError(
-                `crawl(): every path must start with "/", got ${JSON.stringify(pathname)}`,
-            );
-        }
+        let resolved = resolveHref(pathname, "/");
+        if (resolved === pathname) continue;
+        throw new TypeError(
+            `crawl(): every path must start with "/" and be decoded, with no query string, ` +
+                `fragment, or dot segment; got ${JSON.stringify(pathname)}` +
+                (resolved == null ? "" : `, which resolves to ${JSON.stringify(resolved)}`),
+        );
     }
 
     let queue: string[] = [];
