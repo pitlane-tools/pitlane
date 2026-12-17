@@ -19,8 +19,9 @@ const CUSTOM_PROPERTY_RE = /^--[\w-]+$/;
  * Every closed function call in a CSS value, nested calls included, in the
  * order they open. Parentheses balance, so a call ends at its own closing
  * parenthesis, after any fallback or argument that holds parentheses too.
- * Quoted strings are skipped whole: a font name such as `"var(--x)"` is text,
- * not a call.
+ * Quoted strings and CSS comments are skipped whole, and a backslash escapes
+ * the character after it, so a font name such as `"var(--x)"`, commented-out
+ * code, and an escaped parenthesis are text rather than syntax.
  *
  * @internal
  */
@@ -30,8 +31,13 @@ export function functionCalls(value: string): FunctionCall[] {
     let open: Array<FunctionCall | undefined> = [];
     for (let index = 0; index < value.length; index++) {
         let char = value[index];
-        if (char === '"' || char === "'") {
+        if (char === "\\") {
+            index++;
+        } else if (char === '"' || char === "'") {
             index = stringEnd(value, index);
+        } else if (char === "/" && value[index + 1] === "*") {
+            let close = value.indexOf("*/", index + 2);
+            index = close === -1 ? value.length : close + 1;
         } else if (char === "(") {
             let start = index;
             while (start > 0 && IDENT_CHAR_RE.test(value[start - 1]!)) start--;

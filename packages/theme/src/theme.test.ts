@@ -295,6 +295,33 @@ describe("raw", () => {
         expect(fonts.raw(fonts.token.font.escaped)).toBe('"say \\" var(--font-a)", serif');
     });
 
+    it("leaves var() text inside a CSS comment alone", () => {
+        let commented = createTheme({
+            schema: { color: s.color(), note: s.any() },
+            tokens: {
+                color: { white: "#fff", page: "#000 /* was var(--color-white) */" },
+                note: "safe /* var(--note) */",
+            },
+        });
+        expect(commented.raw(commented.token.color.page)).toBe("#000 /* was var(--color-white) */");
+        expect(commented.raw(commented.token.note)).toBe("safe /* var(--note) */");
+    });
+
+    it("treats a backslash-escaped parenthesis as text, not as the end of a call", () => {
+        let escaped = createTheme({
+            schema: { color: s.color(), background: s.any() },
+            tokens: {
+                color: { a: "#fff" },
+                background: {
+                    page: "var(--host, url(https://example.com/a\\)b) var(--color-a))",
+                },
+            },
+        });
+        expect(escaped.raw(escaped.token.background.page)).toBe(
+            "var(--host, url(https://example.com/a\\)b) var(--color-a))",
+        );
+    });
+
     it("throws for a reference it did not mint", () => {
         expect(() => theme.raw("var(--nope)" as never)).toThrow(ThemeError);
     });
@@ -749,6 +776,14 @@ describe("color-scheme", () => {
         let theme = createTheme({
             schema: { font: s.font.family() },
             tokens: { font: { odd: '"light-dark(x)", serif' } },
+        });
+        expect(theme.cssText).not.toContain("color-scheme");
+    });
+
+    it("ignores light-dark() inside a CSS comment", () => {
+        let theme = createTheme({
+            schema: { color: s.color() },
+            tokens: { color: { page: "#fff /* light-dark(#fff, #000) */" } },
         });
         expect(theme.cssText).not.toContain("color-scheme");
     });
