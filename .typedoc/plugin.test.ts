@@ -287,6 +287,16 @@ test("proposal.0004: reference.json accumulates packages across runs and drops a
     assert.ok(urls.includes("/package/other/interface/Reference"));
 });
 
+test("a default export's page imports it by default, under its module's last path segment in camel case", async t => {
+    let root = temporaryRoot(t);
+    await generate(root, "pkg", {
+        entryPoints: entryPoints.concat(path.join(fixture, "src", "style-sheet.ts")),
+    });
+    let page = read(root, "style-sheet/variable/default.md");
+    assert.match(page, /^import styleSheet from "@fixture\/pkg\/style-sheet";$/m);
+    assert.doesNotMatch(page, /\{ default \}/);
+});
+
 test("a function-typed parameter shows each callback parameter's type, linked", async t => {
     let root = temporaryRoot(t);
     await generate(root, "pkg");

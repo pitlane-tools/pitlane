@@ -177,7 +177,9 @@ export class SymbolThemeContext extends MarkdownThemeContext {
 }
 
 // The `content.begin` hook: how a symbol page's declaration is imported,
-// through every public module that exports it.
+// through every public module that exports it. A default export is imported
+// by default, bound to its module's last path segment in camel case
+// (`import manifest from "@pitlane/assets/manifest";`).
 export function importBlock(context: MarkdownThemeContext): string {
     let { model } = context.page;
     // base.json pairs the pitlane theme with the pitlane router.
@@ -188,8 +190,15 @@ export function importBlock(context: MarkdownThemeContext): string {
     let keyword = model.kindOf(ReflectionKind.Interface | ReflectionKind.TypeAlias)
         ? "import type"
         : "import";
-    let lines = modules
-        .exportsOf(model)
-        .map(({ module, name }) => `${keyword} { ${name} } from "${module.name}";`);
+    let lines = modules.exportsOf(model).map(({ module, name }) => {
+        let binding = name === "default" ? defaultBinding(module.name) : `{ ${name} }`;
+        return `${keyword} ${binding} from "${module.name}";`;
+    });
     return ["```ts", ...lines, "```"].join("\n");
+}
+
+function defaultBinding(module: string): string {
+    return module
+        .slice(module.lastIndexOf("/") + 1)
+        .replace(/[^\w$]+(.)/g, (_, next: string) => next.toUpperCase());
 }
