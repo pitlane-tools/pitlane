@@ -30,7 +30,7 @@ mise owns every task and every toolchain. Node, pnpm, hk, `gh`, actionlint, `wt`
 
 | Task | What it does |
 | --- | --- |
-| `mise run check` | the single gate; CI runs the same task on every push |
+| `mise run check` | the single gate; CI runs the same task on every push to a pull request |
 | `mise run fmt` · `lint` · `typecheck` | Oxfmt, Oxlint `--fix`, tsc over the three TypeScript projects |
 | `mise run test` · `test:<pkg>` | every package's Vitest suite, or one package's |
 | `mise run build` · `build:<pkg>` | tsdown over every publishable package, or one with its workspace dependencies first |
