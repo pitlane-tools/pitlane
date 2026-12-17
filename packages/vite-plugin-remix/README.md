@@ -415,7 +415,7 @@ dist/
 | Dependency  | Tested against         |
 | ----------- | ---------------------- |
 | `vite`      | 8.1 and the latest 8.x |
-| `vite-plus` | 1.0                    |
+| `vite-plus` | 1.8 and the latest 1.x |
 | `remix`     | 3.3.0                  |
 | Node        | 26 (CI)                |
 
@@ -423,28 +423,19 @@ Each `@pitlane/vite-plugin-remix` release records the exact Remix version it was
 
 ### Troubleshooting
 
-**`vp` stops with `Expected @voidzero-dev/vite-plus-core@…, but found vite@…`** — Vite+ 1.0 requires the `vite` your project declares to be Vite+ core at the same version as `vite-plus`. Alias it to the core. `vp migrate` sets up the same alias, pinned to the exact version:
+**`vp` stops with `Expected @voidzero-dev/vite-plus-core@…, but found …`** — each `vite-plus` release depends on an exact version of Vite+ core, `@voidzero-dev/vite-plus-core`, and the `vite` your project declares must resolve to it. The [starter templates](https://github.com/pitlane-tools/templates) alias `vite` to the core with ranges that install the newest release of each, a matching pair:
 
 ```jsonc
 // package.json
 {
     "devDependencies": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@^1.0.0",
-        "vite-plus": "^1.0.0",
+        "vite": "npm:@voidzero-dev/vite-plus-core@^8.3.8001",
+        "vite-plus": "^1.8.0",
     },
 }
 ```
 
-**pnpm reports the `vite >=8.1.0` peer as unmet under that alias** — `@voidzero-dev/vite-plus-core` reports its own version (`1.x`), not the Vite version it bundles, so the peer range cannot match it. Tell pnpm which versions of `vite` satisfy it:
-
-```yaml
-# pnpm-workspace.yaml
-peerDependencyRules:
-    allowedVersions:
-        vite: "1"
-```
-
-Bun and npm install without complaint.
+Upgrade the two together. `npm view vite-plus@<version> dependencies.vite` prints the core a release expects, and `vp migrate` sets up the same alias with both pinned to exact versions. Until `vite-plus` 1.7, the core shared the version number of `vite-plus`, so an alias to `@voidzero-dev/vite-plus-core@^1.0.0` resolves core 1.6.0, which no later `vite-plus` accepts.
 
 **`AssertionError: isRunnableDevEnvironment(environment)` on dev** — your project resolves two different `vite` packages, typically because a dependency installs a plain `vite` beside the alias. Override `vite` with the same alias in your package manager's configuration, such as `overrides` in `pnpm-workspace.yaml`, so the whole project resolves one copy.
 
