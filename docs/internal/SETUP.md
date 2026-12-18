@@ -61,7 +61,7 @@ A guide with Vite and No Build variants keeps separate URLs and declares its var
 
 Heading destinations must be unique within each rendered page, including its shared partials. The build reports the page and conflicting anchor if composition creates a duplicate. Rename the colliding heading or remove the repeated include; headings in mutually exclusive build variants do not conflict.
 
-Fenced examples are displayed source. They are not executable MDX and are not typechecked by the MDX checker. Executable expressions use JavaScript; use JSDoc for document-local types and imported TypeScript modules for substantial logic.
+Fenced examples are displayed source. They are not executable MDX and are not typechecked: the MDX content mapper's `checkCodeBlocks` option stays off. Executable expressions use JavaScript; use JSDoc for document-local types and imported TypeScript modules for substantial logic.
 
 Fenced examples, installation commands, and generated reference examples all use Expressive Code. Highlighting belongs to compilation; its shared stylesheet and supported copy script are emitted through Vite. GitHub Light and GitHub Dark follow the system color scheme, and code uses the self-hosted JetBrains Mono variable font. Keep displayed code, copied text, and Markdown exports consistent.
 
@@ -73,17 +73,19 @@ A narrow early script restores each disclosure before its command is parsed, pre
 
 ## Editor and command-line diagnostics
 
-Install the recommended **MDX** VS Code extension (`unifiedjs.vscode-mdx`). Open the repository workspace so `docs/app/content/tsconfig.json` applies. `packages/mdx-checker/` pins MDX language server 0.6.4 with TypeScript 6.0.3. Repository and package checks run on tsrs, the Rust port of TypeScript 7.1.
-
-`.vscode/settings.json` sets `typescript.tsdk` to `packages/mdx-checker/node_modules/typescript/lib`, the checker's TypeScript 6.0.3. tsrs cannot serve as the MDX extension's SDK, because it ships no `typescript.js` or `tsserverlibrary.js`; the TypeScript 7 extension (`TypeScriptTeam.native-preview`) uses tsrs itself, through `js/ts.tsdk.path`. VS Code and the MDX extension use that SDK only after you choose **Use Workspace Version**: accept the prompt when it appears, or select the TypeScript version in the language status bar while an MDX file is open. Until then, the extension falls back to VS Code's bundled TypeScript.
-
-Executable MDX supports component-prop diagnostics, expression checks, completion, hover, and definition navigation. Imports resolve to real Remix component types. Unknown components must be imported rather than added to a permissive global declaration.
+The repository typechecks with tsrs, the Rust port of TypeScript 7.1, and tsrs typechecks executable MDX too: `docs/app/content/tsconfig.json` registers the MDX content mapper (`@mdx-js/content-mapper`), which turns each page into TypeScript the checker understands. The mapper parses MDX the way Sätteri compiles it, with YAML and TOML frontmatter and GFM, and takes `jsxImportSource` from that tsconfig.
 
 ```sh
-mise run docs:mdx
+mise run typecheck
 ```
 
-This command checks diagnostic fixtures, then visits every included authored MDX page and partial, including unreferenced partials. Failures report the originating file, line, and column. The fixture check requires invalid props, unresolved imports, invalid expressions, unknown components, and syntax errors to remain detectable.
+Among its four projects, this command runs `tsrs --project docs/app/content/tsconfig.json --runExternalCode`, which checks every authored MDX page and partial, including unreferenced partials. `--runExternalCode` is what allows tsrs to start the mapper. Failures report the originating file, line, and column: invalid props, unresolved imports and exports, invalid expressions, unknown components, and MDX syntax errors. As in any TypeScript program, a syntax error ends the run before type errors are reported, so fix it first.
+
+Imports resolve to real Remix component types. Unknown components must be imported rather than added to a permissive global declaration.
+
+`patches/@mdx-js__content-mapper@0.1.1.patch` adapts the mapper to Remix in two places. Remix declares `JSX` globally rather than exporting it from its JSX runtime, and the mapper renders each document's content function as a JSX component, which Remix's component type rejects, where compiled MDX without a layout calls the function directly. [`upstream/mdx-content-mapper-remix-jsx.md`](upstream/mdx-content-mapper-remix-jsx.md) is the draft upstream report. When the mapper's version moves, regenerate the patch with `pnpm patch @mdx-js/content-mapper@<version>`, or delete it once upstream handles both.
+
+In VS Code, `.vscode/settings.json` points the TypeScript 7 extension (`TypeScriptTeam.native-preview`) at `node_modules/tsrs/tsdk`, the same tsrs `mise run typecheck` runs, with content mappers enabled. Its language server runs a mapper only in a trusted workspace. On Windows, tsrs's editor guide points `js/ts.tsdk.path` at the `@tsrs/win32-x64` package instead. The recommended **MDX** extension (`unifiedjs.vscode-mdx`) provides MDX syntax highlighting.
 
 Do not format MDX with the repository's Markdown formatter. Oxfmt currently changes executable MDX syntax; `.oxfmtrc.jsonc` excludes it and workspace MDX format-on-save is disabled. Vale still checks published MDX prose.
 

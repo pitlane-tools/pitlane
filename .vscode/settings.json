@@ -2,8 +2,7 @@
     "js/ts.preferences.importModuleSpecifierEnding": "js",
     "js/ts.experimental.useTsgo": true,
     "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
-    "typescript.tsdk": "packages/mdx-checker/node_modules/typescript/lib",
-    "typescript.enablePromptUseWorkspaceTsdk": true,
+    "js/ts.contentMappers.enabled": true,
 
     "oxc.enable.oxlint": true,
     "oxc.enable.oxfmt": true,

@@ -47,6 +47,11 @@ postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}
 # root, because it is pinned to the Worker's own config; its bin directory is listed
 # so `mise run docs:serve` and the deploy workflows can call `cf` by name.
 _.path = ["{{config_root}}/node_modules/.bin", "{{config_root}}/docs/cloudflare/node_modules/.bin"]
+# docs/app/content/tsconfig.json registers the MDX content mapper, and tsrs runs a mapper
+# only when told to: `--runExternalCode` on the command line, and this variable for
+# tsrs-lint, the backend Oxlint's type-aware rules run on whenever tsrs is installed.
+# It lets tsrs-lint open that project whenever Oxlint reaches it.
+TSRS_LINT_RUN_EXTERNAL_CODE = "1"
 
 # ── The uniform surface ──────────────────────────────────────────────────────
 
@@ -140,12 +145,19 @@ depends = ["docs:api"]
 run = "oxlint --fix"
 
 [tasks.typecheck]
-description = "Typecheck the three TypeScript projects with tsrs"
-# Three projects, because they hold their sources to different rules: the root program
-# covers the repository's own tooling, `docs/` is compiled by Vite, and `.typedoc/` is
-# the one workspace package on TypeScript 6 (see AGENTS.md).
+description = "Typecheck the four TypeScript projects, the authored MDX among them, with tsrs"
+# Four projects, because they hold their sources to different rules: the root program
+# covers the repository's own tooling, `docs/` is compiled by Vite, `docs/app/content/`
+# is the authored MDX, which the MDX content mapper turns into TypeScript and which
+# therefore needs `--runExternalCode`, and `.typedoc/` is the one workspace package on
+# TypeScript 6 (see AGENTS.md).
 depends = ["docs:api"]
-run = ["tsrs", "tsrs --project docs/tsconfig.json", "tsrs --project .typedoc/tsconfig.json"]
+run = [
+    "tsrs",
+    "tsrs --project docs/tsconfig.json",
+    "tsrs --project docs/app/content/tsconfig.json --runExternalCode",
+    "tsrs --project .typedoc/tsconfig.json",
+]
 
 [tasks."tools:test"]
 description = "The policy, lint, and release tooling's own node:test suites"
@@ -358,15 +370,10 @@ description = "The TypeDoc theme's own tests"
 dir = ".typedoc"
 run = "node --test plugin.test.ts"
 
-[tasks."docs:mdx"]
-description = "Typecheck the authored MDX with its pinned language server"
-depends = ["docs:packages"]
-run = ["node --test packages/mdx-checker/check.test.ts", "node packages/mdx-checker/check.ts"]
-
 [tasks."docs:build"]
 description = "Build the documentation site"
 dir = "docs"
-depends = ["docs:api", "docs:mdx"]
+depends = ["docs:api"]
 run = "vite build"
 
 [tasks."docs:dev"]

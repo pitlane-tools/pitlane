@@ -19,8 +19,8 @@ Harnesses without a Workbench plugin declaration, such as Codex, Cursor, or GitH
 
 Pitlane is a pnpm workspace of Remix 3 packages. Each package under `packages/<name>/` publishes as `@pitlane/<name>`, carries its own Vitest suite and tsdown build, and is documented at [pitlane.tools](https://pitlane.tools) from `docs/`. `packages/pitlane` is the umbrella that re-exports them all. Vite 8 is the product's platform, not a repository wrapper: the packages are Vite plugins and runtime libraries, and the repository's own tasks live in `mise.toml`.
 
-- `packages/<name>/` holds each package; `<pkg>` below is `assets`, `content`, `crawler`, `data-table-d1`, `pitlane`, `theme`, `vite-plugin-fetch-server`, or `vite-plugin-remix`. `packages/create-pitlane` reserves an npm name, and `packages/mdx-checker` typechecks the authored MDX.
-- `docs/` is the documentation site, a Remix app deployed to Cloudflare Workers from `docs/cloudflare/`. Its guides are the published pages under `docs/app/content/guides/`; `.typedoc/` generates the reference under `docs/app/content/api/`.
+- `packages/<name>/` holds each package; `<pkg>` below is `assets`, `content`, `crawler`, `data-table-d1`, `pitlane`, `theme`, `vite-plugin-fetch-server`, or `vite-plugin-remix`. `packages/create-pitlane` reserves an npm name.
+- `docs/` is the documentation site, a Remix app deployed to Cloudflare Workers from `docs/cloudflare/`. Its guides are the published pages under `docs/app/content/guides/`, typechecked through the MDX content mapper that `docs/app/content/tsconfig.json` registers; `.typedoc/` generates the reference under `docs/app/content/api/`.
 - `demos/` holds runnable demos; `tools/` holds the repository policies, the `pitlane` Oxlint plugin, the release-preparation wrapper `version.ts`, the changeset check, and the Remix skill refresh.
 - `VISION.md`, `proposals/`, `policies/`, and `decisions/` are the record. They are not published, and `mise run validate` checks them.
 
@@ -31,13 +31,13 @@ mise owns every task and every toolchain. Node, pnpm, hk, `gh`, actionlint, `wt`
 | Task | What it does |
 | --- | --- |
 | `mise run check` | the single gate; CI runs the same task on every push to a pull request |
-| `mise run fmt` · `lint` · `typecheck` | Oxfmt, Oxlint `--fix`, tsrs over the three TypeScript projects |
+| `mise run fmt` · `lint` · `typecheck` | Oxfmt, Oxlint `--fix`, tsrs over the four TypeScript projects, the authored MDX among them |
 | `mise run test` · `test:<pkg>` | every package's Vitest suite, or one package's |
 | `mise run build` · `build:<pkg>` | tsdown over every publishable package, or one with its workspace dependencies first |
 | `mise run validate` | the record and the Workbench setup |
 | `mise run policies` · `tools:test` | the repository policies, and the policy, lint, and release tooling's own tests |
 | `mise run docs:dev` · `docs:build` · `docs:serve` · `docs:test` | the documentation site |
-| `mise run docs:api` · `docs:api:test` · `docs:mdx` · `docs:prose` | TypeDoc reference, its tests, the MDX typecheck, Vale |
+| `mise run docs:api` · `docs:api:test` · `docs:prose` | TypeDoc reference, its tests, Vale |
 | `mise run changeset` · `changeset:status` · `changeset:version` | release notes, the pending plan, and applying it |
 | `mise run status` · `beads:sync` · `beads:claim` · `beads:close` | where the work stands, and this machine's Beads replica |
 | `mise run doctor` | whether this machine and its agent shells are ready for the project |
