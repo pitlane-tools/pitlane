@@ -19,25 +19,25 @@ Harnesses without a Workbench plugin declaration, such as Codex, Cursor, or GitH
 
 Pitlane is a pnpm workspace of Remix 3 packages. Each package under `packages/<name>/` publishes as `@pitlane/<name>`, carries its own Vitest suite and tsdown build, and is documented at [pitlane.tools](https://pitlane.tools) from `docs/`. `packages/pitlane` is the umbrella that re-exports them all. Vite 8 is the product's platform, not a repository wrapper: the packages are Vite plugins and runtime libraries, and the repository's own tasks live in `mise.toml`.
 
-- `packages/<name>/` holds each package; `<pkg>` below is `assets`, `content`, `crawler`, `data-table-d1`, `pitlane`, `theme`, `vite-plugin-fetch-server`, or `vite-plugin-remix`. `packages/create-pitlane` reserves an npm name, and `packages/mdx-checker` typechecks the authored MDX.
-- `docs/` is the documentation site, a Remix app deployed to Cloudflare Workers from `docs/cloudflare/`. Its guides are the published pages under `docs/app/content/guides/`; `.typedoc/` generates the reference under `docs/app/content/api/`.
+- `packages/<name>/` holds each package; `<pkg>` below is `assets`, `content`, `crawler`, `data-table-d1`, `pitlane`, `theme`, `vite-plugin-fetch-server`, or `vite-plugin-remix`. `packages/create-pitlane` reserves an npm name.
+- `docs/` is the documentation site, a Remix app deployed to Cloudflare Workers from `docs/cloudflare/`. Its guides are the published pages under `docs/app/content/guides/`, typechecked through the MDX content mapper that `docs/app/content/tsconfig.json` registers; `.typedoc/` generates the reference under `docs/app/content/api/`.
 - `demos/` holds runnable demos; `tools/` holds the repository policies, the `pitlane` Oxlint plugin, the release-preparation wrapper `version.ts`, the changeset check, and the Remix skill refresh.
 - `VISION.md`, `proposals/`, `policies/`, and `decisions/` are the record. They are not published, and `mise run validate` checks them.
 
 ## Commands
 
-mise owns every task and every toolchain. Node, pnpm, hk, `gh`, actionlint, `wt`, `bd`, Varlock, and the Workbench CLI are pinned in `mise.toml` and `mise.lock`; Oxfmt, Oxlint, tsdown, tsc, Vite, Vitest, TypeDoc, Vale, and Changesets are devDependencies that `[env] _.path` puts on `PATH`, so no task needs a `pnpm exec` prefix. `mise run deps:install` alone runs `pnpm install --frozen-lockfile`. Add a task rather than documenting a bare command; `mise tasks` lists them all.
+mise owns every task and every toolchain. Node, pnpm, hk, `gh`, actionlint, `wt`, `bd`, Varlock, and the Workbench CLI are pinned in `mise.toml` and `mise.lock`; Oxfmt, Oxlint, tsdown, tsrs, Vite, Vitest, TypeDoc, Vale, and Changesets are devDependencies that `[env] _.path` puts on `PATH`, so no task needs a `pnpm exec` prefix. `mise run deps:install` alone runs `pnpm install --frozen-lockfile`. Add a task rather than documenting a bare command; `mise tasks` lists them all.
 
 | Task | What it does |
 | --- | --- |
 | `mise run check` | the single gate; CI runs the same task on every push to a pull request |
-| `mise run fmt` · `lint` · `typecheck` | Oxfmt, Oxlint `--fix`, tsc over the three TypeScript projects |
+| `mise run fmt` · `lint` · `typecheck` | Oxfmt, Oxlint `--fix`, tsrs over the four TypeScript projects, the authored MDX among them |
 | `mise run test` · `test:<pkg>` | every package's Vitest suite, or one package's |
 | `mise run build` · `build:<pkg>` | tsdown over every publishable package, or one with its workspace dependencies first |
 | `mise run validate` | the record and the Workbench setup |
 | `mise run policies` · `tools:test` | the repository policies, and the policy, lint, and release tooling's own tests |
 | `mise run docs:dev` · `docs:build` · `docs:serve` · `docs:test` | the documentation site |
-| `mise run docs:api` · `docs:api:test` · `docs:mdx` · `docs:prose` | TypeDoc reference, its tests, the MDX typecheck, Vale |
+| `mise run docs:api` · `docs:api:test` · `docs:prose` | TypeDoc reference, its tests, Vale |
 | `mise run changeset` · `changeset:status` · `changeset:version` | release notes, the pending plan, and applying it |
 | `mise run status` · `beads:sync` · `beads:claim` · `beads:close` | where the work stands, and this machine's Beads replica |
 | `mise run doctor` | whether this machine and its agent shells are ready for the project |
@@ -153,7 +153,7 @@ Every page under `docs/app/content/api/` is emitted by TypeDoc from the packages
 
 Paths inside those configs resolve relative to the config file, not the repo root, so a package's entry points read `../packages/<name>/src/...` and its output `../docs/app/content/api/<name>`. Adding a documented package means adding a config there plus its name in `CONFIGS` in `.typedoc/build.ts`.
 
-`.typedoc/` is also a workspace package, and that is deliberate. TypeDoc is built on the TypeScript JS compiler API, which TypeScript 7 does not ship — 7 is a Go binary, and TypeDoc's peer range stops at 6.0.x. Its `package.json` therefore holds `typescript` as an alias for `@typescript/typescript6`, while the repo root and every package are on real `typescript@7`. `docs:api` runs from `.typedoc/` so TypeDoc picks up its own copy, and `mise run typecheck` gives it its own `tsc --project .typedoc/tsconfig.json` pass for the same reason. Do not move TypeDoc back to the root: that is what made `typescript` mean 6 repo-wide, which in turn forced a second TypeScript on the packages' declaration build.
+`.typedoc/` is also a workspace package, and that is deliberate. TypeDoc is built on the TypeScript JS compiler API, and its peer range stops at 6.0.x. Its `package.json` therefore holds `typescript` as an alias for `@typescript/typescript6`, while the repo root and every package typecheck and emit declarations with tsrs, the Rust port of TypeScript 7.1, and declare no `typescript` dependency. `docs:api` runs from `.typedoc/` so TypeDoc picks up its own copy, and `mise run typecheck` gives it its own `tsrs --project .typedoc/tsconfig.json` pass for the same reason. Do not move TypeDoc back to the root: that is what made `typescript` mean 6 repo-wide.
 
 Never edit a file under `docs/app/content/api/`; the next build overwrites it. Change the TSDoc comment in `packages/<name>/src/` instead. Narrative documentation belongs in `docs/app/content/guides/`.
 
@@ -176,7 +176,7 @@ Internal documents (`docs/internal/`, `docs/superpowers/`) are exempt, and so is
 
 ## Platform rules and preview
 
-- **No build-tool wrappers.** Vite, Vitest, Oxfmt, Oxlint, tsdown, TypeDoc and tsc are invoked directly by mise tasks. Do not add ESLint, Prettier, Biome, Vite+, a `scripts` block, or a second task graph in a `vite.config.ts`.
+- **No build-tool wrappers.** Vite, Vitest, Oxfmt, Oxlint, tsdown, TypeDoc and tsrs are invoked directly by mise tasks. Do not add ESLint, Prettier, Biome, Vite+, a `scripts` block, or a second task graph in a `vite.config.ts`.
 - **Never cut a tag or a release from a feature branch**, and never `npm publish` a version `publish.yml` could have published. The one exception is a package's first publish, above.
 - **Never edit a generated page under `docs/app/content/api/`.** Change the TSDoc comment in `packages/<name>/src/`.
 - **A package's public surface is a decision.** policy.0007 and policy.0012 govern whether behavior belongs in a new package or an existing one, and the proposal's Package placement section answers both before code exists.

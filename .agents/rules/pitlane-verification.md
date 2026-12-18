@@ -11,7 +11,7 @@ Workbench's `verification` and `enforcement-hierarchy` rules apply in this repos
 | Claim | Required evidence | Insufficient |
 | --- | --- | --- |
 | Tests pass | `mise run test`, or `mise run test:<pkg>` for one package, 0 failures, this turn | "Last run was clean"; another package's suite |
-| A package builds | `mise run build:<pkg>` exit 0, this turn | `mise run test:<pkg>` passing, or `tsc` passing |
+| A package builds | `mise run build:<pkg>` exit 0, this turn | `mise run test:<pkg>` passing, or `tsrs` passing |
 | The repo gate passes | `mise run check` exit 0, this turn | One of its steps run alone |
 | Linter clean | `mise run lint` output, 0 errors, this turn | A partial check, or related code passing |
 | The record and Workbench setup are valid | `mise run validate` exit 0, this turn | Frontmatter that reads correctly |

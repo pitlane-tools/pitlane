@@ -7,5 +7,5 @@ export default defineConfig({
         build: "src/build.ts",
         "vite-plugin": "src/vite-plugin.ts",
     },
-    dts: true,
+    dts: { generator: "tsrs" },
 });

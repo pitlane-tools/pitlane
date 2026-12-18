@@ -16,7 +16,7 @@ interface Document {
 let root = import.meta.dirname;
 let clientRoot = join(root, "dist/client");
 // A runtime path, not a static import: the build output does not exist when
-// `tsc` checks this file, and it is not part of the source graph.
+// `tsrs` checks this file, and it is not part of the source graph.
 let server: { default: { fetch(request: Request): Promise<Response> } } = await import(
     pathToFileURL(join(root, "dist/ssr/index.js")).href
 );

@@ -6,7 +6,7 @@ export default defineConfig({
         // The public types are part of the contract, so `*.test-d.ts` runs too.
         typecheck: {
             enabled: true,
-            checker: "tsc",
+            checker: "tsrs",
             tsconfig: "tsconfig.json",
         },
         // tests/ boots real in-process Vite builds and dev servers. Give each

@@ -24,7 +24,7 @@ interface Document {
 
 let root = import.meta.dirname;
 let clientDir = join(root, "dist/client");
-// A computed specifier: the built entry does not exist when `tsc` checks this file.
+// A computed specifier: the built entry does not exist when `tsrs` checks this file.
 let built: { default: FetchHandler } = await import(
     pathToFileURL(join(root, "dist/ssr/index.js")).href
 );

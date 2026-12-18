@@ -12,5 +12,5 @@ export default defineConfig({
         codegen: "src/codegen.ts",
         mdx: "src/mdx.ts",
     },
-    dts: true,
+    dts: { generator: "tsrs" },
 });

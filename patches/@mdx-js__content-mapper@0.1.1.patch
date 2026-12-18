@@ -1,0 +1,55 @@
+diff --git a/lib/requests/transform.js b/lib/requests/transform.js
+index c53665156751af04f33f416986abe0eaeefea344..60c26d83d3adee9fc33bd91c390cb7b49c300409 100644
+--- a/lib/requests/transform.js
++++ b/lib/requests/transform.js
+@@ -76,8 +76,9 @@ import {toDiagnostic} from '../util/vfile.js'
+  * @returns {string}
+  *   Virtual content.
+  */
++// Pitlane: Remix declares `JSX` globally and its runtime does not export it, so
++// importing it from there fails and leaves every markdown element untyped.
+ const jsPrefix = (jsxImportSource) => `/* @jsxRuntime automatic */
+-/** @import { JSX } from '${jsxImportSource}/jsx-runtime' */
+ 
+ import { Fragment as _Fragment } from '${jsxImportSource}/jsx-runtime'
+ `
+@@ -186,9 +187,7 @@ const mdxContentEnd = (propsType = 'Props') => `
+  *   The string to use for the JSX import source tag.
+  */
+ const fallback = (jsxImportSource) =>
+-  `${jsPrefix(jsxImportSource)}${createMdxContentStart(false)}${createMdxContentEnd}${mdxContentStart}<_Fragment>
+-    <_createMdxContent {...props} />
+-  </_Fragment>${mdxContentEnd()}`
++  `${jsPrefix(jsxImportSource)}${createMdxContentStart(false)}${createMdxContentEnd}${mdxContentStart}_createMdxContent(props)${mdxContentEnd()}`
+ 
+ /**
+  * Get the props name of an MDX layout.
+@@ -1022,21 +1021,22 @@ function transformActual({content, fileName}, project) {
+ 
+   esm.text += createMdxContentEnd
+   esm.text += mdxContentStart
+-  esm.text += '<'
+   if (layoutNode) {
++    esm.text += '<'
+     appendAliasRange(
+       esm,
+       'MDXLayout',
+       layoutNode.start,
+       layoutNode.end - layoutNode.start
+     )
+-    esm.text += ' {...props}'
++    esm.text += ' {...props}>\n'
++    esm.text += '    <_createMdxContent {...props} />\n'
++    esm.text += '  </MDXLayout>'
+   } else {
+-    esm.text += '_Fragment'
++    // Pitlane: without a layout, compiled MDX calls the content function
++    // rather than rendering it as a component, which Remix's JSX rejects.
++    esm.text += '_createMdxContent(props)'
+   }
+-  esm.text += '>\n'
+-  esm.text += '    <_createMdxContent {...props} />\n'
+-  esm.text += `  </${layoutNode ? 'MDXLayout' : '_Fragment'}>`
+   esm.text += mdxContentEnd(propsType)
+ 
+   mergeChunks(esm, jsxVariables)

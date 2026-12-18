@@ -1,6 +1,31 @@
 {
-    "extends": "../../../packages/mdx-checker/tsconfig.base.json",
-    "mdx": { "checkMdx": true },
+    // The authored MDX, typechecked by tsrs through the MDX content mapper:
+    // `mise run typecheck` runs `tsrs --project docs/app/content/tsconfig.json --runExternalCode`.
+    // The mapper reads `jsxImportSource` from here, and `checkMdx` needs `allowJs`.
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "jsxImportSource": "remix/component",
+        "allowJs": true,
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "strict": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true
+    },
+    // Parses MDX the way Sätteri compiles it in docs/build/compile.ts: YAML and TOML
+    // frontmatter and GFM, with no provider, so every component has to be imported.
+    "contentMappers": [
+        {
+            "package": "@mdx-js/content-mapper",
+            "options": {
+                "checkMdx": true,
+                "remarkPlugins": [["remark-frontmatter", ["yaml", "toml"]], "remark-gfm"]
+            }
+        }
+    ],
     "include": ["**/*.mdx"],
     "exclude": ["api"]
 }

@@ -1,10 +1,10 @@
 packages:
     - packages/*
     - demos/*
-    # TypeScript 7 is a Go binary with no JS compiler API, and TypeDoc is built
-    # on that API — its peer range stops at 6.0.x. Keeping TypeDoc in its own
-    # workspace package is what lets it hold TypeScript 6 while the rest of the
-    # repo is on 7, instead of aliasing the name repo-wide.
+    # TypeDoc is built on the TypeScript 6 JS compiler API — its peer range
+    # stops at 6.0.x — and tsrs, which checks and emits everything else, is a
+    # native binary. Keeping TypeDoc in its own workspace package is what lets
+    # it hold TypeScript 6 without aliasing the name repo-wide.
     - .typedoc
     - docs
     - docs/cloudflare
@@ -26,10 +26,15 @@ allowBuilds:
 
 minimumReleaseAge: 0
 
-# The module runner crashes when an HMR update lands after the runner closed; see
-# docs/internal/upstream/vite-module-runner-hmr-after-close.md. The patch carried
-# the same two changes against Vite+ core until Vite+ was removed; it is still
-# unfixed upstream in 8.3.5. Regenerate it with `pnpm patch vite@<version>` when
-# the pinned Vite moves.
 patchedDependencies:
+    # The MDX content mapper writes virtual code for a React-style JSX runtime, which
+    # fails to typecheck against Remix's; see
+    # docs/internal/upstream/mdx-content-mapper-remix-jsx.md. Regenerate it with
+    # `pnpm patch @mdx-js/content-mapper@<version>` when the mapper moves.
+    '@mdx-js/content-mapper@0.1.1': patches/@mdx-js__content-mapper@0.1.1.patch
+    # The module runner crashes when an HMR update lands after the runner closed; see
+    # docs/internal/upstream/vite-module-runner-hmr-after-close.md. The patch carried
+    # the same two changes against Vite+ core until Vite+ was removed; it is still
+    # unfixed upstream in 8.3.5. Regenerate it with `pnpm patch vite@<version>` when
+    # the pinned Vite moves.
     vite@8.3.5: patches/vite@8.3.5.patch
