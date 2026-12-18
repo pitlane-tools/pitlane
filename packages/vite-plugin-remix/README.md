@@ -416,7 +416,7 @@ dist/
 | ----------- | ---------------------- |
 | `vite`      | 8.1 and the latest 8.x |
 | `vite-plus` | 1.8 and the latest 1.x |
-| `remix`     | 3.3.0                  |
+| `remix`     | 3.4.0                  |
 | Node        | 26 (CI)                |
 
 Each `@pitlane/vite-plugin-remix` release records the exact Remix version it was verified against. The supported Node range is `>=24.3.0`, which Remix 3 itself requires. The transform runs identically on generic Vite and Vite+.
