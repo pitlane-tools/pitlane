@@ -401,7 +401,8 @@ describe("crawl(router)", () => {
         router.get("/", () => new Response("nope", { status: 500, statusText: "" }));
 
         let crawlAll = async () => {
-            for await (let _ of crawl(router)) void _;
+            for await (let _ of crawl(router)) {
+            }
         };
 
         await expect(crawlAll()).rejects.toThrow("Crawl failed: 500 (/)");
@@ -483,8 +484,8 @@ describe("crawl(router)", () => {
             paths: ["/"],
             spider: true,
             onRedirect: (pathname, location) => redirects.push([pathname, location]),
-        }))
-            void _;
+        })) {
+        }
 
         expect(redirects).toEqual([["/", null]]);
     });
