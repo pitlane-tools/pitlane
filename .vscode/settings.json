@@ -1,5 +1,7 @@
 {
     "js/ts.preferences.importModuleSpecifierEnding": "js",
+    "js/ts.experimental.useTsgo": true,
+    "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
     "typescript.tsdk": "packages/mdx-checker/node_modules/typescript/lib",
     "typescript.enablePromptUseWorkspaceTsdk": true,
 

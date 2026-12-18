@@ -18,7 +18,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 let clientRoot = join(import.meta.dirname, "dist/client");
-// A computed specifier: the built entry does not exist when `tsc` checks this file.
+// A computed specifier: the built entry does not exist when `tsrs` checks this file.
 let built: { default: FetchHandler } = await import(
     pathToFileURL(join(import.meta.dirname, "dist/ssr/index.js")).href
 );

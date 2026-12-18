@@ -6,7 +6,7 @@
         "build": "rsbuild build",
         "check": "npm run typecheck && npm run build && npm run verify",
         "start": "node dist/server/server.js",
-        "typecheck": "tsc",
+        "typecheck": "tsrs",
         "verify": "node verify.ts"
     },
     "dependencies": {
@@ -17,7 +17,7 @@
     "devDependencies": {
         "@rsbuild/core": "2.2.12",
         "@types/node": "^25.5.0",
-        "typescript": "^7.0.2"
+        "tsrs": "7.1.0-rc.5"
     },
     "overrides": {
         "@rspack/core": "2.2.8"

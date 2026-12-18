@@ -5,5 +5,5 @@ export default defineConfig({
         index: "src/index.ts",
         hmr: "src/hmr-client.ts",
     },
-    dts: true,
+    dts: { generator: "tsrs" },
 });

@@ -92,7 +92,7 @@ demos/                        # example apps run by hand: content-vite, content-
 
 ### Development
 
-The repo is a pnpm workspace whose toolchains and tasks are owned by [mise](https://mise.jdx.dev). `mise.toml` and `mise.lock` pin Node, pnpm, and every other tool, and each task invokes Oxfmt, Oxlint, Vitest, tsdown, TypeDoc, Vale, and `tsc` directly — there is no wrapper and no `scripts` block. [hk](https://hk.jdx.dev) owns the git hooks, which `mise run setup` installs. After cloning, run `./scripts/bootstrap`: it installs mise if it is missing, offers to put mise on your shell's `PATH`, runs `mise install` and `mise run setup`, and checks the machine with `workbench project doctor`.
+The repo is a pnpm workspace whose toolchains and tasks are owned by [mise](https://mise.jdx.dev). `mise.toml` and `mise.lock` pin Node, pnpm, and every other tool, and each task invokes Oxfmt, Oxlint, Vitest, tsdown, TypeDoc, Vale, and `tsrs` directly — there is no wrapper and no `scripts` block. [hk](https://hk.jdx.dev) owns the git hooks, which `mise run setup` installs. After cloning, run `./scripts/bootstrap`: it installs mise if it is missing, offers to put mise on your shell's `PATH`, runs `mise install` and `mise run setup`, and checks the machine with `workbench project doctor`.
 
 ```sh
 ./scripts/bootstrap              # after cloning: mise, toolchains, dependencies, work tracker, git hooks

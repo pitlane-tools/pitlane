@@ -86,11 +86,11 @@ local linters = new Mapping<String, Step> {
         exclude = List(".omp/**", "packages/assets/examples/**")
     }
 
-    // Type checking runs through the mise task rather than `tsc` directly: the type
+    // Type checking runs through the mise task rather than `tsrs` directly: the type
     // program reads `docs/.generated/`, which `mise run docs:api` writes, and three
     // separate projects are checked. One definition of how to type-check this
     // repository, used by the hook, CI, and a person at a terminal.
-    ["tsc"] {
+    ["typecheck"] {
         glob = List("**/*.ts", "**/*.tsx", "**/tsconfig.json")
         check = "mise run typecheck"
         exclusive = true

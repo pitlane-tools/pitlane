@@ -14,7 +14,8 @@
         ".omp/**"
     ],
     "options": {
-        // Type-aware rules run through oxlint-tsgolint (a devDependency).
+        // Type-aware rules and type checking run through tsrs-lint, which the `tsrs`
+        // devDependency ships and Oxlint uses whenever tsrs is installed.
         "typeAware": true,
         "typeCheck": true
     },

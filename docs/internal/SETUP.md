@@ -73,9 +73,9 @@ A narrow early script restores each disclosure before its command is parsed, pre
 
 ## Editor and command-line diagnostics
 
-Install the recommended **MDX** VS Code extension (`unifiedjs.vscode-mdx`). Open the repository workspace so `docs/app/content/tsconfig.json` applies. `packages/mdx-checker/` pins MDX language server 0.6.4 with TypeScript 6.0.3. Repository and package checks remain on TypeScript 7.
+Install the recommended **MDX** VS Code extension (`unifiedjs.vscode-mdx`). Open the repository workspace so `docs/app/content/tsconfig.json` applies. `packages/mdx-checker/` pins MDX language server 0.6.4 with TypeScript 6.0.3. Repository and package checks run on tsrs, the Rust port of TypeScript 7.1.
 
-`.vscode/settings.json` sets `typescript.tsdk` to `packages/mdx-checker/node_modules/typescript/lib`, the checker's TypeScript 6.0.3. The repository's TypeScript 7 cannot serve as an editor SDK, because it ships no `typescript.js` or `tsserverlibrary.js`. VS Code and the MDX extension use that SDK only after you choose **Use Workspace Version**: accept the prompt when it appears, or select the TypeScript version in the language status bar while an MDX file is open. Until then, the extension falls back to VS Code's bundled TypeScript.
+`.vscode/settings.json` sets `typescript.tsdk` to `packages/mdx-checker/node_modules/typescript/lib`, the checker's TypeScript 6.0.3. tsrs cannot serve as the MDX extension's SDK, because it ships no `typescript.js` or `tsserverlibrary.js`; the TypeScript 7 extension (`TypeScriptTeam.native-preview`) uses tsrs itself, through `js/ts.tsdk.path`. VS Code and the MDX extension use that SDK only after you choose **Use Workspace Version**: accept the prompt when it appears, or select the TypeScript version in the language status bar while an MDX file is open. Until then, the extension falls back to VS Code's bundled TypeScript.
 
 Executable MDX supports component-prop diagnostics, expression checks, completion, hover, and definition navigation. Imports resolve to real Remix component types. Unknown components must be imported rather than added to a permissive global declaration.
 

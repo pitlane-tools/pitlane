@@ -9,7 +9,7 @@ let modules = globSync("src/**/*.ts", { cwd: import.meta.dirname }).filter(
 
 export default defineConfig({
     entry: Object.fromEntries(modules.map(path => [path.slice(4, -3), path])),
-    dts: true,
+    dts: { generator: "tsrs" },
     copy: [{ from: "src/**/*.d.ts", to: "dist", flatten: false }],
     // `mise run build:pitlane` writes the installed guides into dist/ afterwards;
     // tsdown's own clean only ever runs before the bundle.
