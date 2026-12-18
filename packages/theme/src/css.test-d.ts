@@ -1,6 +1,6 @@
 import type { MixInput } from "remix/component";
 
-import { describe, it } from "vitest";
+import { assertType, describe, it } from "vitest";
 
 import { css } from "./css.ts";
 import { combine, tva } from "./tva.ts";
@@ -11,21 +11,16 @@ import { combine, tva } from "./tva.ts";
 // the erased-genericity bug the demo app surfaced.
 describe("mix-position assignability", () => {
     it("binds css() to the target element's node type", () => {
-        let html: MixInput<HTMLHtmlElement> = css({ backgroundColor: "transparent" });
-        let div: MixInput<HTMLDivElement> = css({ margin: 0 });
-        let image: MixInput<HTMLImageElement> = css({});
-        void html;
-        void div;
-        void image;
+        assertType<MixInput<HTMLHtmlElement>>(css({ backgroundColor: "transparent" }));
+        assertType<MixInput<HTMLDivElement>>(css({ margin: 0 }));
+        assertType<MixInput<HTMLImageElement>>(css({}));
     });
 
     it("binds tva and combine results per callsite", () => {
         let button = tva({ variants: { intent: { primary: {} } } });
         let rounded = tva({ variants: { pill: { true: {} } } });
 
-        let plain: MixInput<HTMLButtonElement> = button({ intent: "primary" });
-        let composed: MixInput<HTMLButtonElement> = combine(button, rounded)({ pill: true });
-        void plain;
-        void composed;
+        assertType<MixInput<HTMLButtonElement>>(button({ intent: "primary" }));
+        assertType<MixInput<HTMLButtonElement>>(combine(button, rounded)({ pill: true }));
     });
 });

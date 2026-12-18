@@ -1,4 +1,4 @@
-import { describe, expectTypeOf, it } from "vitest";
+import { assertType, describe, expectTypeOf, it } from "vitest";
 
 import type { ThemedCSSProps } from "./props.ts";
 
@@ -42,20 +42,15 @@ describe("ThemedCSSProps enforcement", () => {
 
     it("rejects off-palette and wrong-brand values", () => {
         // @ts-expect-error — off-palette color literal
-        let offPalette: ThemedCSSProps = { color: "#ff0000" };
+        assertType<ThemedCSSProps>({ color: "#ff0000" });
         // @ts-expect-error — dimension token is not a color
-        let wrongBrand: ThemedCSSProps = { color: t.space.md };
+        assertType<ThemedCSSProps>({ color: t.space.md });
         // @ts-expect-error — color token is not a dimension
-        let wrongBrand2: ThemedCSSProps = { fontSize: t.color.white };
+        assertType<ThemedCSSProps>({ fontSize: t.color.white });
         // @ts-expect-error — arbitrary string is not a shadow
-        let looseShadow: ThemedCSSProps = { boxShadow: "0 0 3px red" };
+        assertType<ThemedCSSProps>({ boxShadow: "0 0 3px red" });
         // @ts-expect-error — durations reject bare numbers
-        let bareDuration: ThemedCSSProps = { transitionDuration: 200 };
-        void offPalette;
-        void wrongBrand;
-        void wrongBrand2;
-        void looseShadow;
-        void bareDuration;
+        assertType<ThemedCSSProps>({ transitionDuration: 200 });
     });
 
     it("narrows closed-grammar properties to their keywords", () => {
@@ -68,14 +63,11 @@ describe("ThemedCSSProps enforcement", () => {
         }).toMatchTypeOf<ThemedCSSProps>();
 
         // @ts-expect-error — not a `resize` keyword
-        let badResize: ThemedCSSProps = { resize: "diagonal" };
+        assertType<ThemedCSSProps>({ resize: "diagonal" });
         // @ts-expect-error — not an `overflow` keyword
-        let badOverflow: ThemedCSSProps = { overflowY: "scrollish" };
+        assertType<ThemedCSSProps>({ overflowY: "scrollish" });
         // @ts-expect-error — logical padding takes dimension tokens
-        let badLogicalPad: ThemedCSSProps = { paddingBlock: "4rem" };
-        void badResize;
-        void badOverflow;
-        void badLogicalPad;
+        assertType<ThemedCSSProps>({ paddingBlock: "4rem" });
     });
 
     it("keeps open-grammar properties loose", () => {
