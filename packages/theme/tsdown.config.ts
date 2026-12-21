@@ -7,5 +7,5 @@ export default defineConfig({
         default: "src/default.ts",
         dtcg: "src/dtcg.ts",
     },
-    dts: true,
+    dts: { generator: "tsrs" },
 });

@@ -39,9 +39,10 @@ exclude = List(
 local linters = new Mapping<String, Step> {
     // Two trailing spaces are a hard line break in Markdown, which is why
     // .editorconfig sets `trim_trailing_whitespace = false` for `*.md`. Trimming
-    // them would silently rewrite authored prose.
+    // them would silently rewrite authored prose. In a pnpm patch, the single space
+    // on a blank context line is part of the diff format.
     ["trailing_whitespace"] = (Builtins.trailing_whitespace) {
-        exclude = List("**/*.md", "**/*.mdx")
+        exclude = List("**/*.md", "**/*.mdx", "patches/*.patch")
     }
 
     // Fixtures assert exact bytes, and the icons are single-line minified SVG as
@@ -86,12 +87,12 @@ local linters = new Mapping<String, Step> {
         exclude = List(".omp/**", "packages/assets/examples/**")
     }
 
-    // Type checking runs through the mise task rather than `tsc` directly: the type
-    // program reads `docs/.generated/`, which `mise run docs:api` writes, and three
-    // separate projects are checked. One definition of how to type-check this
-    // repository, used by the hook, CI, and a person at a terminal.
-    ["tsc"] {
-        glob = List("**/*.ts", "**/*.tsx", "**/tsconfig.json")
+    // Type checking runs through the mise task rather than `tsrs` directly: the type
+    // program reads `docs/.generated/`, which `mise run docs:api` writes, and four
+    // separate projects are checked, the authored MDX among them. One definition of
+    // how to type-check this repository, used by the hook, CI, and a person at a terminal.
+    ["typecheck"] {
+        glob = List("**/*.ts", "**/*.tsx", "**/*.mdx", "**/tsconfig.json")
         check = "mise run typecheck"
         exclusive = true
     }

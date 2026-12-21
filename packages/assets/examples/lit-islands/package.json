@@ -6,7 +6,7 @@
         "dev": "vite dev",
         "build": "vite build",
         "start": "node server.ts",
-        "typecheck": "tsc",
+        "typecheck": "tsrs",
         "verify": "node verify.ts",
         "smoke": "node smoke.ts",
         "check": "npm run typecheck && npm run build && npm run verify && npm run smoke"
@@ -24,7 +24,7 @@
         "@pitlane/vite-plugin-fetch-server": "^0.1.0",
         "@types/node": "^24.10.0",
         "playwright": "1.63.0",
-        "typescript": "^7.0.2",
+        "tsrs": "7.1.0-rc.5",
         "vite": "8.3.3"
     },
     "engines": {

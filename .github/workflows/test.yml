@@ -329,7 +329,7 @@ jobs:
             - name: Setup toolchain
               uses: jdx/mise-action@v5
 
-            # Oxfmt, Oxlint, tsc, TypeDoc, Vale and the package bundler are all
+            # Oxfmt, Oxlint, tsrs, TypeDoc, Vale and the package bundler are all
             # devDependencies, so the gate needs them installed.
             - name: Install
               run: mise run deps:install

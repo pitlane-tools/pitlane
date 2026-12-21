@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 let clientRoot = join(import.meta.dirname, "dist/client");
 // A runtime path, not a static import: the build output does not exist when
-// `tsc` checks this file, and it is not part of the source graph.
+// `tsrs` checks this file, and it is not part of the source graph.
 let app: { default: { fetch(request: Request): Promise<Response> } } = await import(
     pathToFileURL(join(import.meta.dirname, "dist/ssr/index.js")).href
 );

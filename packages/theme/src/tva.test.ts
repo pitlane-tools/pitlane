@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assertType, describe, expect, it } from "vitest";
 
 import type { ThemedCSSProps } from "./props.ts";
 
@@ -75,8 +75,7 @@ describe("tva", () => {
 });
 
 // Type-level guard that resolve() returns ThemedCSSProps
-let _styles: ThemedCSSProps = button.resolve();
-void _styles;
+assertType<ThemedCSSProps>(button.resolve());
 
 import { combine, cx, tva as tvaFactory } from "./tva.ts";
 
