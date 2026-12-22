@@ -191,45 +191,45 @@ url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/670845
 provenance = "github-attestations"
 
 [[tools."github:markmals/workbench"]]
-version = "3.3.1"
+version = "3.3.2"
 backend = "github:markmals/workbench"
-specifiers = ["3.3.1"]
+specifiers = ["3.3.2"]
 unsupported_platforms = ["windows-x64"]
 
 [tools."github:markmals/workbench"."platforms.linux-arm64"]
-checksum = "sha256:56e58c9cecea8ea3740756480451068e05ac344c6f291218d723a9c2512a537c"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153427"
+checksum = "sha256:739312628357c28226e2e042c584cb05c7038d8ff6d5e4c321ee00989897dd96"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305281"
 provenance = "github-attestations"
 
 [tools."github:markmals/workbench"."platforms.linux-arm64-musl"]
-checksum = "sha256:56e58c9cecea8ea3740756480451068e05ac344c6f291218d723a9c2512a537c"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153427"
+checksum = "sha256:739312628357c28226e2e042c584cb05c7038d8ff6d5e4c321ee00989897dd96"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305281"
 provenance = "github-attestations"
 
 [tools."github:markmals/workbench"."platforms.linux-x64"]
-checksum = "sha256:7983287ae75dd54bc3c2d961d69df1fb47045de8701a780d75bc8bb332b3e117"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153489"
+checksum = "sha256:3009cd52120ba00735d1b6e841e5ed44ef2b3ac154b7af96e673ee475de4f8f2"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305357"
 provenance = "github-attestations"
 
 [tools."github:markmals/workbench"."platforms.linux-x64-musl"]
-checksum = "sha256:7983287ae75dd54bc3c2d961d69df1fb47045de8701a780d75bc8bb332b3e117"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153489"
+checksum = "sha256:3009cd52120ba00735d1b6e841e5ed44ef2b3ac154b7af96e673ee475de4f8f2"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305357"
 provenance = "github-attestations"
 
 [tools."github:markmals/workbench"."platforms.macos-arm64"]
-checksum = "sha256:af2b1135caddcaca31db5b30c513b43886f52bba9c4c31ce222d33505bbb8b9b"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153324"
+checksum = "sha256:5e5b032dab0faa2df721317d457362962c935a2dc58a2f24d65654243e5e8e51"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305108"
 provenance = "github-attestations"
 
 [tools."github:markmals/workbench"."platforms.macos-x64"]
-checksum = "sha256:a6ec1f3e75ff2871c1eae8ae36ae43ad4f5dd081722396af8723c3de96265101"
-url = "https://github.com/markmals/workbench/releases/download/v3.3.1/workbench-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/914153370"
+checksum = "sha256:49e9385ba556159ab84a3c94cad9764b5596e0a99e52819eaec07a69dc484f3c"
+url = "https://github.com/markmals/workbench/releases/download/v3.3.2/workbench-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/markmals/workbench/releases/assets/920305179"
 provenance = "github-attestations"
 
 [[tools.hk]]
