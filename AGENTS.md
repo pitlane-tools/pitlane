@@ -1,6 +1,8 @@
 # Pitlane
 
-This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail.
+Use Workbench for process decisions the human leaves open. Their explicit instructions in this conversation take precedence over all Workbench guidance, including the setup steps below.
+
+Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail.
 
 This file holds only what is true of this project. The process itself comes from the Workbench package. Pitlane's additions to it are the rules in [`.agents/rules/`](.agents/rules/) and the proposal, guide, and readiness-report templates in [`.agents/templates/`](.agents/templates/), which override the package's.
 
