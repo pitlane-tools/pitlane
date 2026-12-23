@@ -1,7 +1,8 @@
 name: 📦 Publish package preview (pkg.pr.new)
 
 # Publishes an installable preview build of every publishable package for each
-# branch push and PR, so they can be tried in a real project before release:
+# commit pushed to a branch of this repository or to a pull request from a fork,
+# so they can be tried in a real project before release:
 #
 #     npm i https://pkg.pr.new/pitlane-tools/pitlane/@pitlane/vite-plugin-remix@<commit>
 #     npm i https://pkg.pr.new/pitlane-tools/pitlane/@pitlane/theme@<commit>
@@ -31,6 +32,11 @@ permissions:
 
 jobs:
     preview:
+        # pkg.pr.new keeps one immutable preview per commit and answers a second
+        # publish of it with a 409. The push run already publishes a branch of
+        # this repository, so the pull_request run publishes only a fork's
+        # commits, which never reach this repository as a push.
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code

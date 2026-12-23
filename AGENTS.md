@@ -139,7 +139,7 @@ A first publish is the slow case: `npm view` itself 404s for several minutes, be
 
 ### Preview builds are not releases
 
-`pkg-preview.yml` publishes an installable build of `@pitlane/assets`, `@pitlane/content`, `@pitlane/crawler`, `@pitlane/data-table-d1`, `@pitlane/theme`, `@pitlane/vite-plugin-fetch-server`, `@pitlane/vite-plugin-remix`, and `pitlane` to [pkg.pr.new](https://pkg.pr.new) on every branch push and pull request. Its job is named `preview` so a green check on a PR cannot be mistaken for a publish; it was called `publish` once, and it was. The npm workflow has no `push` or `pull_request` trigger and cannot run on a PR at all.
+`pkg-preview.yml` publishes an installable build of `@pitlane/assets`, `@pitlane/content`, `@pitlane/crawler`, `@pitlane/data-table-d1`, `@pitlane/theme`, `@pitlane/vite-plugin-fetch-server`, `@pitlane/vite-plugin-remix`, and `pitlane` to [pkg.pr.new](https://pkg.pr.new) once per commit: from the push for a branch of this repository, and from the pull request for a fork. Its job is named `preview` so a green check on a PR cannot be mistaken for a publish; it was called `publish` once, and it was. The npm workflow has no `push` or `pull_request` trigger and cannot run on a PR at all.
 
 Releasing a package that the [templates](https://github.com/pitlane-tools/templates) depend on has one more ordering rule: publish the package first, then merge the companion templates branch. See [`.agents/skills/adopting-packages-into-templates/`](.agents/skills/adopting-packages-into-templates/).
 
