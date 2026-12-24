@@ -1,4 +1,4 @@
-// Vendored from @remix-run/data-table-sqlite@1.1.1, which remix@3.4.0 ships
+// Vendored from @remix-run/data-table-sqlite@1.1.2, which remix@3.5.0 ships
 // (packages/data-table-sqlite/src/lib/sql-compiler.ts), MIT, Copyright (c)
 // 2025 Shopify Inc. The full licence is in LICENSE.remix beside this package.
 //
