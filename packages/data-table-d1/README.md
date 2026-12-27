@@ -137,7 +137,7 @@ Its sibling [`@pkg/data-table-sqlstorage`](https://github.com/sergiodxa/monorepo
 
 ## Provenance
 
-`src/sql-compiler.ts` is vendored from [`@remix-run/data-table-sqlite@1.1.0`](https://www.npmjs.com/package/@remix-run/data-table-sqlite), the version `remix@3.3.0` ships (MIT, Copyright (c) 2025 Shopify Inc.; the licence is in `LICENSE.remix`). Only its import specifiers changed, from the private `@remix-run/data-table*` package names to the public `remix/*` subpaths. The rest differs only by this repository's formatter, so a future upstream revision diffs cleanly against it.
+`src/sql-compiler.ts` is vendored from [`@remix-run/data-table-sqlite@1.1.1`](https://www.npmjs.com/package/@remix-run/data-table-sqlite), the version `remix@3.4.0` ships (MIT, Copyright (c) 2025 Shopify Inc.; the licence is in `LICENSE.remix`). Only its import specifiers changed, from the private `@remix-run/data-table*` package names to the public `remix/*` subpaths. The rest differs only by this repository's formatter, so a future upstream revision diffs cleanly against it.
 
 The file assembles statements from the clause compilers in `remix/data-table/sql-helpers`, which every driver shares. It is vendored because `@remix-run/data-table-sqlite` exports exactly `createSqliteDatabase` and `SqliteDatabase`. `compileSqliteOperation` is internal, reached by its own driver through a relative import, and there is no `@remix-run/data-table-d1`. If upstream exposes the compiler or ships a D1 dialect, this file goes away.
 
