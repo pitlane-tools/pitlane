@@ -29,8 +29,9 @@ Under `vite dev`, each server reload redefines the island elements, and Lit logs
 | `lit` | 3.3.3 | Current release |
 | `@lit-labs/ssr` | 4.1.0 | Current release; renders `LitElement`s into declarative shadow roots |
 | `@lit-labs/ssr-client` | 1.1.8 | Current release; hydrates those roots in the browser |
-| `@remix-run/fetch-router`, `@remix-run/node-fetch-server` | 1.1.0 | The versions `remix@3.4.0` ships |
-| `@remix-run/html-template` | 1.0.0 | The version `remix@3.4.0` ships |
+| `@remix-run/fetch-router` | 1.1.1 | The version `remix@3.5.0` ships |
+| `@remix-run/html-template` | 1.0.1 | The version `remix@3.5.0` ships |
+| `@remix-run/node-fetch-server` | 1.2.0 | The version `remix@3.5.0` ships |
 | `vite` | 8.3.3 | `@pitlane/assets` needs Vite 8.1 or later |
 | `playwright` | 1.63.0 | Drives the smoke test |
 | `@types/node` | `^24.10.0` | `@lit-labs/ssr` 4.1.0 declares an optional peer of `@types/node` below 25, so npm refuses version 25 |

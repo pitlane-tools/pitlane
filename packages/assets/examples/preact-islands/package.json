@@ -13,9 +13,9 @@
     },
     "dependencies": {
         "@pitlane/assets": "^0.2.0",
-        "@remix-run/fetch-router": "1.1.0",
-        "@remix-run/html-template": "1.0.0",
-        "@remix-run/node-fetch-server": "1.1.0",
+        "@remix-run/fetch-router": "1.1.1",
+        "@remix-run/html-template": "1.0.1",
+        "@remix-run/node-fetch-server": "1.2.0",
         "preact": "11.0.0",
         "preact-render-to-string": "6.8.0"
     },
