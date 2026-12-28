@@ -135,7 +135,7 @@ hooks {
     ["commit-msg"] {
         steps {
             ["scoped-commit"] {
-                check = "workbench commits check --output text --message-file {{commit_msg_file}}"
+                check = "workbench commits check --output text --message-file \"{{commit_msg_file}}\""
             }
         }
     }
@@ -143,7 +143,7 @@ hooks {
     ["prepare-commit-msg"] {
         steps {
             ["beads"] {
-                check = "bd hooks run prepare-commit-msg {{hook_args}} || [ $? -eq 3 ]"
+                check = "bd hooks run prepare-commit-msg \"{{commit_msg_file}}\" {{source}} {{sha}} || [ $? -eq 3 ]"
             }
         }
     }
@@ -155,7 +155,7 @@ hooks {
             ["beads-sync"] = beadsSync
             ["beads"] {
                 depends = "beads-sync"
-                check = "bd hooks run pre-push {{hook_args}} || [ $? -eq 3 ]"
+                check = "args=\"{{hook_args}}\"; bd hooks run pre-push \"${args%% *}\" \"${args#* }\" || [ $? -eq 3 ]"
             }
         }
     }

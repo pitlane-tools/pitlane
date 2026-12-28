@@ -12,6 +12,7 @@ demos/*/dist
 
 # The Workbench package link: machine-local, recreated by `mise install`.
 .workbench
+.agents/plugins/workbench
 
 # mise — machine-local overrides and their lockfiles. mise.toml and mise.lock are committed.
 mise.local.toml
